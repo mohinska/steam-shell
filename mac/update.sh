@@ -19,9 +19,16 @@ case "${1:-app}" in
 app)
   echo "Building..."
   run -configuration Release build
-  osascript -e 'quit app id "com.mohinska.steamshell"' >/dev/null 2>&1 || true
+  # the old one has to be gone first, or macOS refuses to open the new one (error -600)
+  if pgrep -x SteamShell >/dev/null; then
+    osascript -e 'quit app id "com.mohinska.steamshell"' >/dev/null 2>&1 || true
+    for _ in $(seq 50); do
+      pgrep -x SteamShell >/dev/null || break
+      sleep 0.2
+    done
+  fi
   ditto "$BUILD/Build/Products/Release/SteamShell.app" /Applications/SteamShell.app
-  open /Applications/SteamShell.app
+  open /Applications/SteamShell.app || { sleep 2 && open /Applications/SteamShell.app; }
   echo "Done: /Applications/SteamShell.app"
   ;;
 test)
