@@ -59,10 +59,41 @@ struct PressStyle: ButtonStyle {
     }
 }
 
+/// The key of an action, seen only while ⌘ is held. Its place stays empty until then.
 struct Keys: View {
     let text: String
     init(_ text: String) { self.text = text }
-    var body: some View { Text(text).font(.system(size: 12, weight: .medium)).opacity(0.75) }
+    var body: some View {
+        let shown = KeyHints.shared.shown
+        Text(text).font(.system(size: 12, weight: .medium)).opacity(shown ? 0.75 : 0).springy(shown).accessibilityHidden(true)
+    }
+}
+
+/// The same on the corner of a button, so that the button keeps its size.
+private struct KeyBadge: View {
+    let text: String?
+    @Environment(\.accessibilityReduceMotion) private var calm
+
+    var body: some View {
+        let shown = KeyHints.shared.shown
+        if let text {
+            Text(text)
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundStyle(.primary)
+                .padding(.horizontal, 6)
+                .frame(minWidth: 20)
+                .frame(height: 18)
+                .background(.regularMaterial, in: .rect(cornerRadius: 5))
+                .overlay { RoundedRectangle(cornerRadius: 5).strokeBorder(.separator) }
+                .fixedSize()
+                .scaleEffect(shown || calm ? 1 : 0.6)
+                .opacity(shown ? 1 : 0)
+                .springy(shown)
+                .offset(x: 6, y: -9)
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+        }
+    }
 }
 
 /// The one thing a screen is for.
@@ -75,16 +106,15 @@ struct MainButton: View {
 
     var body: some View {
         Button(action: action) {
-            HStack(spacing: 12) {
-                Text(title).font(.system(size: 15, weight: .semibold))
-                Keys(keys)
-            }
-            .foregroundStyle(.white)
-            .padding(.horizontal, 18)
-            .frame(height: 42)
-            .background(Color.accentColor, in: .rect(cornerRadius: 10))
+            Text(title)
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundStyle(.white)
+                .padding(.horizontal, 18)
+                .frame(height: 42)
+                .background(Color.accentColor, in: .rect(cornerRadius: 10))
         }
         .buttonStyle(PressStyle())
+        .overlay(alignment: .topTrailing) { KeyBadge(text: keys) }
         .tapped(used)
     }
 }
@@ -104,7 +134,6 @@ struct SmallButton: View {
             HStack(spacing: 8) {
                 if let icon { Image(systemName: icon).contentTransition(.symbolEffect(.replace)).symbolEffect(.bounce, value: icon) }
                 Text(title).font(.system(size: 13, weight: .semibold))
-                if let keys { Keys(keys) }
             }
             .foregroundStyle(on ? AnyShapeStyle(.white) : AnyShapeStyle(.primary))
             .padding(.horizontal, 12)
@@ -112,6 +141,7 @@ struct SmallButton: View {
             .background(on ? AnyShapeStyle(Color.accentColor) : AnyShapeStyle(.quaternary), in: .rect(cornerRadius: Look.small))
         }
         .buttonStyle(PressStyle())
+        .overlay(alignment: .topTrailing) { KeyBadge(text: keys) }
         .springy(on)
         .springy(title)
         .accessibilityAddTraits(on ? .isSelected : [])

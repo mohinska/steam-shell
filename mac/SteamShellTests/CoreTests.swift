@@ -366,6 +366,21 @@ final class CoreTests: XCTestCase {
         XCTAssertEqual(model.hit?.name, "Night Freight")
     }
 
+    @MainActor
+    func testKeysShowWhileCommandIsHeld() async throws {
+        let hints = KeyHints(delay: .milliseconds(20))
+        hints.command(held: true)
+        hints.command(held: false)
+        try await Task.sleep(for: .milliseconds(80))
+        XCTAssertFalse(hints.shown, "a quick press shows nothing")
+        hints.command(held: true)
+        XCTAssertFalse(hints.shown)
+        try await Task.sleep(for: .milliseconds(80))
+        XCTAssertTrue(hints.shown)
+        hints.command(held: false)
+        XCTAssertFalse(hints.shown)
+    }
+
     func testWhatTheAppStoreSays() throws {
         let page = try XCTUnwrap(AppStoreAPI.read(data("""
         {"resultCount":1,"results":[{"trackName":"Farm","description":"Grow","artistName":"Us","genres":["Games","Simulation"],"averageUserRating":4.77,

@@ -49,7 +49,7 @@ On the first start the app asks for a free [Steam Web API key](https://steamcomm
 | `Esc` | back |
 | `⌃⌥S` | show or hide the app from anywhere (can be changed) |
 
-The keys work in every keyboard layout.
+Hold `⌘` to see the keys on the buttons. They work in every keyboard layout.
 
 ## Docs
 

@@ -16,25 +16,29 @@ struct PanelView: View {
                         .font(.system(size: 20, weight: .medium))
                         .focused($typing)
                     if model.searching { DotSpinner() }
-                    SmallButton(title: "Esc") { model.closePanel() }
+                    SmallButton(title: "Close", keys: "Esc") { model.closePanel() }
                 }
                 .padding(.horizontal, 20)
                 .frame(height: 62)
                 Divider()
                 results.padding(10).animation(calm ? nil : .easeOut(duration: 0.1), value: model.highlighted)
-                Divider()
-                HStack(spacing: 20) {
-                    Text("↑↓ move")
-                    Text("↩ open")
-                    Text("⌘↩ play")
-                    Text(inStore ? "⌥↩ wishlist" : "⌥↩ achievements")
-                    Spacer()
+                if KeyHints.shared.shown {
+                    Divider()
+                    HStack(spacing: 20) {
+                        Text("↑↓ move")
+                        Text("↩ open")
+                        Text("⌘↩ play")
+                        Text(inStore ? "⌥↩ wishlist" : "⌥↩ achievements")
+                        Spacer()
+                    }
+                    .font(.system(size: 12))
+                    .foregroundStyle(.secondary)
+                    .padding(.horizontal, 20)
+                    .frame(height: 40)
+                    .transition(.opacity)
                 }
-                .font(.system(size: 12))
-                .foregroundStyle(.secondary)
-                .padding(.horizontal, 20)
-                .frame(height: 40)
             }
+            .springy(KeyHints.shared.shown)
             .background(.regularMaterial, in: .rect(cornerRadius: 14))
             .overlay { RoundedRectangle(cornerRadius: 14).strokeBorder(.separator) }
             .shadow(color: .black.opacity(0.3), radius: 30, y: 16)
@@ -73,7 +77,7 @@ struct PanelView: View {
                             picture(row)
                             Text(row.title).font(.system(size: 15, weight: .semibold)).lineLimit(1)
                             Spacer(minLength: 8)
-                            Text(row.note).font(.system(size: 13)).opacity(chosen ? 1 : 0.65)
+                            note(row, chosen: chosen)
                         }
                         .foregroundStyle(chosen ? AnyShapeStyle(.white) : AnyShapeStyle(.primary))
                         .padding(.horizontal, 10)
@@ -84,6 +88,14 @@ struct PanelView: View {
                     .onHover { if $0 { model.highlight(index) } }
                 }
             }
+        }
+    }
+
+    /// Commands have their key here; the others say something about the game.
+    @ViewBuilder private func note(_ row: PanelRow, chosen: Bool) -> some View {
+        switch row.kind {
+        case .screen, .refresh: Keys(row.note)
+        case .game, .mac, .store: Text(row.note).font(.system(size: 13)).opacity(chosen ? 1 : 0.65)
         }
     }
 
