@@ -1,0 +1,20 @@
+# Architecture
+
+SwiftUI and AppKit, macOS 14 or later, no third-party dependencies.
+
+```
+mac/SteamShell/Core      models and pure logic: keys, search, formats, dots, Steam's file format
+mac/SteamShell/Services  Web API, store, Keychain, saved files, pictures, the real Steam, global shortcut
+mac/SteamShell/Model     AppModel: all state and what every key does
+mac/SteamShell/Views     Look (sizes, buttons), one file per screen
+mac/SteamShellTests      tests of the logic, with recorded answers; never the network
+```
+
+## Decisions
+
+- **In front of Steam, not instead of it.** Only Steam can download, run and sell games, so the app asks it to with `steam://` links.
+- **The saved copy first.** The library, achievements and profile are read from disk, then replaced when Steam answers.
+- **Few requests.** The counts in the list need one request per game, and only for games played since the last sync, four at a time. Pictures and shares of achievements are loaded when a game is opened.
+- **Keys by place, not by letter.** `Shortcut.swift` looks at key codes, so `J` works in the Ukrainian layout.
+- **No sandbox.** The app reads Steam's files in `~/Library/Application Support/Steam` to know the account and what is installed. It never writes there.
+- **Signed for this Mac only.** No Apple account is needed; the app cannot be given to others like this.

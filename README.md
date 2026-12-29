@@ -1,0 +1,56 @@
+<p align="center"><img src="assets/icon.png" alt="" width="112"></p>
+
+<h1 align="center">Steam Shell</h1>
+
+<p align="center">
+  My Steam library on a Mac, fast and driven by the keyboard.<br>
+  <a href="#install">Install</a> · <a href="#keys">Keys</a> · <a href="#docs">Docs</a>
+</p>
+
+A native macOS app that stands in front of Steam: the library opens at once from a saved copy, achievements are one key away, and the store is a search without ads. Steam itself stays installed and still downloads and runs the games.
+
+## Features
+
+- **Library,** last played first, with hours and achievements of every game
+- **Achievements:** what was unlocked and when, and what is left, the most common first
+- **One panel for everything:** `⌘K` searches the library and the store together
+- **Store pages** with the price of your region; buying opens Steam
+- **Light and dark** theme; the library is there without a connection too
+
+## Install
+
+Needs macOS 14 and Xcode 16 or later.
+
+```
+make app       # build, put into /Applications and open
+make test      # run the tests
+make sample    # look around with made-up games, no key needed
+```
+
+On the first start the app asks for a free [Steam Web API key](https://steamcommunity.com/dev/apikey). It is kept in the macOS Keychain and sent only to Steam. After a rebuild macOS may ask once whether the new version may read it.
+
+## Keys
+
+| | |
+|---|---|
+| `⌘K` | panel: `↩` open, `⌘↩` play, `⌥↩` achievements |
+| `J` `K` or arrows | next and previous game |
+| `⌘↩` | play, install or buy |
+| `A` or `↩` | achievements |
+| `⌘1` `⌘2` `⌘3` | library, store, account |
+| `⌘R` | sync with Steam |
+| `Esc` | back |
+| `⌃⌥S` | show or hide the app from anywhere (can be changed) |
+
+The keys work in every keyboard layout.
+
+## Docs
+
+| | |
+|---|---|
+| [Architecture](docs/architecture.md) | how the parts fit together, and why |
+| [Data sources](docs/data-sources.md) | what comes from where, and what may break |
+| [Design](docs/design.md) | the look |
+| [To do](docs/todo.md) | what comes next |
+
+<sub>A personal project, not affiliated with Valve. Steam is a trademark of Valve Corporation.</sub>

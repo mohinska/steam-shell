@@ -1,0 +1,16 @@
+# Data sources
+
+| What | From | Key | Documented |
+|---|---|---|---|
+| Library, hours, profile | `api.steampowered.com`: GetOwnedGames, GetPlayerSummaries | yes | yes |
+| Achievements | `api.steampowered.com`: GetPlayerAchievements, GetSchemaForGame, GetGlobalAchievementPercentagesForApp | yes | yes |
+| Store search and pages | `store.steampowered.com/api`: storesearch, appdetails | no | **no** |
+| Pictures | Steam's picture servers | no | no |
+| Account name, installed games | files of Steam on this Mac, read only | no | no |
+
+Everything is free. Nothing is sent anywhere but to Steam.
+
+- **Limits.** The Web API allows 100,000 requests a day. The store has no published limit; people report about 200 requests in 5 minutes, so the search waits for a pause in typing.
+- **The store may break.** Its addresses are not documented and can change without notice. The library does not depend on them.
+- **Private profiles.** With "Game details" not public, Steam may refuse achievements even to the owner's key.
+- **Key.** Only in the Keychain. Errors never contain the address of a request, because the key is part of it.

@@ -1,0 +1,85 @@
+import SwiftUI
+
+/// ⌘K: one field for the library, the store and the commands.
+struct PanelView: View {
+    @Bindable var model: AppModel
+    @FocusState private var typing: Bool
+
+    var body: some View {
+        ZStack(alignment: .top) {
+            Color.black.opacity(0.3).ignoresSafeArea().onTapGesture { model.closePanel() }.accessibilityHidden(true)
+            VStack(spacing: 0) {
+                HStack(spacing: 12) {
+                    TextField("Find a game or command", text: $model.query)
+                        .textFieldStyle(.plain)
+                        .font(.system(size: 20, weight: .medium))
+                        .focused($typing)
+                    if model.searching { ProgressView().controlSize(.small) }
+                    SmallButton(title: "Esc") { model.closePanel() }
+                }
+                .padding(.horizontal, 20)
+                .frame(height: 62)
+                Divider()
+                results.padding(10)
+                Divider()
+                HStack(spacing: 20) {
+                    Text("↑↓ move")
+                    Text("↩ open")
+                    Text("⌘↩ play")
+                    Text("⌥↩ achievements")
+                    Spacer()
+                }
+                .font(.system(size: 12))
+                .foregroundStyle(.secondary)
+                .padding(.horizontal, 20)
+                .frame(height: 40)
+            }
+            .background(.regularMaterial, in: .rect(cornerRadius: 14))
+            .overlay { RoundedRectangle(cornerRadius: 14).strokeBorder(.separator) }
+            .shadow(color: .black.opacity(0.3), radius: 30, y: 16)
+            .frame(maxWidth: 680)
+            .padding(.horizontal, 20)
+            .padding(.top, 96)
+        }
+        .onAppear { typing = true }
+        .accessibilityAddTraits(.isModal)
+    }
+
+    @ViewBuilder private var results: some View {
+        let rows = model.rows
+        if rows.isEmpty {
+            Text(model.searching ? "Looking in the store" : "Nothing found. Try a shorter word.")
+                .foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
+                .padding(.horizontal, 10)
+        } else {
+            VStack(spacing: 2) {
+                ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
+                    let chosen = index == model.highlighted
+                    Button { model.choose(row) } label: {
+                        HStack(spacing: 12) {
+                            picture(row)
+                            Text(row.title).font(.system(size: 15, weight: .semibold)).lineLimit(1)
+                            Spacer(minLength: 8)
+                            Text(row.note).font(.system(size: 13)).opacity(chosen ? 1 : 0.65)
+                        }
+                        .foregroundStyle(chosen ? AnyShapeStyle(.white) : AnyShapeStyle(.primary))
+                        .padding(.horizontal, 10)
+                        .frame(height: 46)
+                        .background(chosen ? AnyShapeStyle(Color.accentColor) : AnyShapeStyle(.clear), in: .rect(cornerRadius: 9))
+                    }
+                    .buttonStyle(PressStyle())
+                    .onHover { if $0 { model.highlight(index) } }
+                }
+            }
+        }
+    }
+
+    @ViewBuilder private func picture(_ row: PanelRow) -> some View {
+        switch row.kind {
+        case .game(let game): Thumb(url: game.iconURL, seed: game.id)
+        case .store(let hit): Thumb(url: hit.image, seed: hit.id)
+        case .screen, .refresh: Image(systemName: "command").frame(width: 32, height: 32)
+        }
+    }
+}

@@ -1,0 +1,12 @@
+# Design
+
+A quiet macOS app with a few details from old displays. [The mockup](https://claude.ai/artifact/C777m9abou5uzZqyvBB8dg) (private).
+
+- **Colours of the system:** both themes, the accent and the sidebar come from macOS. Red marks only the last achievement.
+- **Dots.** The wide picture of a game is drawn as a dot matrix: ink on paper in the light theme, light on black in the dark one. A game without a picture gets a drawn scene.
+- **Numbers** that matter (hours, achievements) are on a dot-matrix display, 5 by 7 dots, drawn by the app.
+- **The strip:** one line for every achievement, dark when unlocked.
+- **Colour stays** in small pictures in the lists, so that a game is found at a glance.
+- **Every action has a key,** and the key is written on its button.
+- **Motion** is short and answers a press; it is off with "reduce motion".
+- **Sizes and buttons** are in `Look.swift`.

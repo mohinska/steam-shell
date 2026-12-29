@@ -1,0 +1,304 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+		57EA35E11000000000000001 = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 57EA35E11000000000000002;
+			proxyType = 1;
+			remoteGlobalIDString = 57EA35E11000000000000003;
+			remoteInfo = SteamShell;
+		};
+		57EA35E11000000000000004 /* SteamShell.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = SteamShell.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		57EA35E11000000000000005 /* SteamShellTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = SteamShellTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		57EA35E11000000000000006 /* SteamShell */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = SteamShell;
+			sourceTree = "<group>";
+		};
+		57EA35E11000000000000007 /* SteamShellTests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = SteamShellTests;
+			sourceTree = "<group>";
+		};
+		57EA35E1100000000000000A = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		57EA35E1100000000000000B = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		57EA35E11000000000000010 = {
+			isa = PBXGroup;
+			children = (
+				57EA35E11000000000000006 /* SteamShell */,
+				57EA35E11000000000000007 /* SteamShellTests */,
+				57EA35E11000000000000011 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		57EA35E11000000000000011 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				57EA35E11000000000000004 /* SteamShell.app */,
+				57EA35E11000000000000005 /* SteamShellTests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		57EA35E11000000000000003 /* SteamShell */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 57EA35E11000000000000019;
+			buildPhases = (
+				57EA35E1100000000000000C,
+				57EA35E1100000000000000A,
+				57EA35E1100000000000000E,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				57EA35E11000000000000006,
+			);
+			name = SteamShell;
+			productName = SteamShell;
+			productReference = 57EA35E11000000000000004;
+			productType = "com.apple.product-type.application";
+		};
+		57EA35E11000000000000008 /* SteamShellTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 57EA35E1100000000000001A;
+			buildPhases = (
+				57EA35E1100000000000000D,
+				57EA35E1100000000000000B,
+				57EA35E1100000000000000F,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				57EA35E11000000000000009,
+			);
+			fileSystemSynchronizedGroups = (
+				57EA35E11000000000000007,
+			);
+			name = SteamShellTests;
+			productName = SteamShellTests;
+			productReference = 57EA35E11000000000000005;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		57EA35E11000000000000002 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 1600;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					57EA35E11000000000000008 = {
+						TestTargetID = 57EA35E11000000000000003;
+					};
+				};
+			};
+			buildConfigurationList = 57EA35E11000000000000018;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = 57EA35E11000000000000010;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 57EA35E11000000000000011 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				57EA35E11000000000000003 /* SteamShell */,
+				57EA35E11000000000000008 /* SteamShellTests */,
+			);
+		};
+		57EA35E1100000000000000E = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		57EA35E1100000000000000F = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		57EA35E1100000000000000C = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		57EA35E1100000000000000D = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		57EA35E11000000000000009 = {
+			isa = PBXTargetDependency;
+			target = 57EA35E11000000000000003 /* SteamShell */;
+			targetProxy = 57EA35E11000000000000001;
+		};
+		57EA35E11000000000000012 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				DEAD_CODE_STRIPPING = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				SDKROOT = macosx;
+				SWIFT_VERSION = 5.0;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_TESTABILITY = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				ONLY_ACTIVE_ARCH = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+		57EA35E11000000000000013 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				DEAD_CODE_STRIPPING = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				SDKROOT = macosx;
+				SWIFT_VERSION = 5.0;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				SWIFT_COMPILATION_MODE = wholemodule;
+			};
+			name = Release;
+		};
+		57EA35E11000000000000014 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = "Steam Shell";
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.games";
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MARKETING_VERSION = 0.1;
+				PRODUCT_BUNDLE_IDENTIFIER = com.mohinska.steamshell;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+			};
+			name = Debug;
+		};
+		57EA35E11000000000000015 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = "Steam Shell";
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.games";
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MARKETING_VERSION = 0.1;
+				PRODUCT_BUNDLE_IDENTIFIER = com.mohinska.steamshell;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+			};
+			name = Release;
+		};
+		57EA35E11000000000000016 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 0.1;
+				PRODUCT_BUNDLE_IDENTIFIER = com.mohinska.steamshell.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/SteamShell.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/SteamShell";
+			};
+			name = Debug;
+		};
+		57EA35E11000000000000017 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 0.1;
+				PRODUCT_BUNDLE_IDENTIFIER = com.mohinska.steamshell.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/SteamShell.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/SteamShell";
+			};
+			name = Release;
+		};
+		57EA35E11000000000000018 /* project */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				57EA35E11000000000000012 /* Debug */,
+				57EA35E11000000000000013 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		57EA35E11000000000000019 /* app */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				57EA35E11000000000000014 /* Debug */,
+				57EA35E11000000000000015 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		57EA35E1100000000000001A /* tests */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				57EA35E11000000000000016 /* Debug */,
+				57EA35E11000000000000017 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+	};
+	rootObject = 57EA35E11000000000000002 /* Project object */;
+}
