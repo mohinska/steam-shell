@@ -183,6 +183,10 @@ final class CoreTests: XCTestCase {
         XCTAssertEqual(model.game?.name, "Moth Season")
         XCTAssertTrue(model.handle(.open))
         XCTAssertEqual(model.screen, .game)
+        for key in [Shortcut.up, .down] {
+            XCTAssertTrue(model.handle(key))
+            XCTAssertEqual(model.game?.name, "Moth Season", "up and down do not change the open game")
+        }
         XCTAssertTrue(model.handle(.achievements))
         XCTAssertEqual(model.screen, .achievements)
 

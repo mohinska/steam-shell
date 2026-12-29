@@ -35,7 +35,8 @@ On the first start the app asks for a free [Steam Web API key](https://steamcomm
 | | |
 |---|---|
 | `⌘K` | panel: `↩` open, `⌘↩` play, `⌥↩` achievements |
-| arrows or `H` `J` `K` `L` | move through cards, games, achievements and photos |
+| arrows or `H` `J` `K` `L` | move through the cards |
+| `←` `→` | next and previous game, achievement or photo when one is open |
 | `↩` | open the card, achievement or photos |
 | `⌘↩` | play, install or buy |
 | `A` | achievements |

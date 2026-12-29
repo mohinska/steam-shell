@@ -543,11 +543,13 @@ final class AppModel {
             highlighted = min(max(highlighted + (direction == .up ? -1 : 1), 0), max(rows.count - 1, 0))
             return
         }
+        // up and down lead only through things that lie in rows; an open game, photo or achievement has just a next one
+        let single = closeUp || photo != nil || screen == .game || screen == .page
+        if single, direction == .up || direction == .down { return }
         if let photo {
             self.photo = CardGrid.next(from: photo, count: photos.count, columns: 1, direction) ?? photo
             return
         }
-        // one game or one achievement is open: every direction means the next or the one before
         func next<ID: Equatable>(_ ids: [ID], from id: ID?, across: Int = 1) -> ID? {
             guard let id, let index = ids.firstIndex(of: id) else { return ids.first }
             return CardGrid.next(from: index, count: ids.count, columns: across, direction).map { ids[$0] }
