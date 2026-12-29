@@ -12,14 +12,16 @@ struct DiscoverView: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 14) {
                         HStack(spacing: 10) {
-                            Text("Discover").font(.system(size: 18, weight: .bold))
-                            Text("Like the games you saved").foregroundStyle(.secondary)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("Discover").font(.system(size: 18, weight: .bold))
+                                Text("Like the games you saved").foregroundStyle(.secondary)
+                            }
                             Spacer()
                             if model.discovering { DotSpinner() }
                             SmallButton(title: "Runs on Mac", icon: "apple.logo", on: model.onlyMac) { model.onlyMac.toggle() }
                         }
                         .padding(.horizontal, 6)
-                        .frame(height: 34)
+                        .frame(minHeight: 44)
                         if model.shownDiscoveries.isEmpty {
                             Text("None of these run on a Mac.").foregroundStyle(.secondary).card()
                         } else {
