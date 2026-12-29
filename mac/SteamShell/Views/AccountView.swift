@@ -2,6 +2,9 @@ import SwiftUI
 
 struct AccountView: View {
     @Bindable var model: AppModel
+    @Environment(\.colorScheme) private var scheme
+    /// of every button and menu here
+    private static let wide: CGFloat = 170
 
     var body: some View {
         ScrollView {
@@ -16,34 +19,27 @@ struct AccountView: View {
                 .frame(width: 280)
 
                 VStack(spacing: 0) {
-                    line("Appearance", "Follows macOS, or stays light or dark") {
-                        Picker("Appearance", selection: $model.theme) { ForEach(Theme.allCases) { Text($0.rawValue).tag($0) } }
+                    line("Dark theme") { toggle("Dark theme", Binding(get: { scheme == .dark }, set: { model.use(dark: $0) })) }
+                    line("Hide Steam when a game starts") { toggle("Hide Steam when a game starts", $model.quietSteam) }
+                    line("Open at login") { toggle("Open at login", $model.atLogin) }
+                    line("Global shortcut") {
+                        ChoiceButton(title: "Global shortcut", options: HotKey.Choice.allCases.map { ($0, $0.rawValue) }, chosen: $model.hotKey, width: Self.wide)
                     }
-                    line("Steam Web API key", model.sample ? "Not connected, these are sample games" : "Kept in the macOS Keychain") {
-                        SmallButton(title: model.sample ? "Connect" : "Replace") { model.changeKey() }
+                    line("Store region") {
+                        ChoiceButton(title: "Store region", options: StoreRegion.all.map { ($0.id, $0.label) }, chosen: $model.region, width: Self.wide)
+                    }
+                    line("Steam Web API key") {
+                        SmallButton(title: model.sample ? "Connect" : "Replace", width: Self.wide) { model.changeKey() }
                     }
                     if !model.sample {
-                        line("Sign-in to the store", model.signedIn ? "The app can change your wishlist" : "Needed only to change your wishlist") {
-                            SmallButton(title: model.signedIn ? "Sign out" : "Sign in") { model.signedIn ? model.signOut() : model.signIn() }
+                        line("Sign-in for the wishlist") {
+                            SmallButton(title: model.signedIn ? "Sign out" : "Sign in", width: Self.wide) { model.signedIn ? model.signOut() : model.signIn() }
                         }
                     }
-                    line("Global shortcut", "Shows and hides the app from anywhere") {
-                        Picker("Global shortcut", selection: $model.hotKey) { ForEach(HotKey.Choice.allCases) { Text($0.rawValue).tag($0) } }
-                    }
-                    line("Store region", "Sets prices and currency") {
-                        Picker("Store region", selection: $model.region) { ForEach(StoreRegion.all) { Text($0.label).tag($0.id) } }
-                    }
-                    line("Start Steam quietly", "Its window stays closed when a game starts") {
-                        Toggle("Start Steam quietly", isOn: $model.quietSteam).toggleStyle(.switch)
-                    }
-                    line("Open at login", "Starts together with your Mac") {
-                        Toggle("Open at login", isOn: $model.atLogin).toggleStyle(.switch)
-                    }
-                    line("Password and Steam Guard", "Can be changed only in Steam itself", last: true) {
-                        SmallButton(title: "Open Steam") { model.openSteamAccount() }
+                    line("Password and Steam Guard", last: true) {
+                        SmallButton(title: "Open Steam", width: Self.wide) { model.openSteamAccount() }
                     }
                 }
-                .labelsHidden()
                 .card(padding: 0)
             }
             .padding(.horizontal, 24)
@@ -59,20 +55,21 @@ struct AccountView: View {
         }
     }
 
-    private func line(_ title: String, _ note: String, last: Bool = false, @ViewBuilder control: () -> some View) -> some View {
+    private func toggle(_ title: String, _ on: Binding<Bool>) -> some View {
+        Toggle(title, isOn: on).toggleStyle(.switch).controlSize(.small).labelsHidden()
+    }
+
+    private func line(_ title: String, last: Bool = false, @ViewBuilder control: () -> some View) -> some View {
         VStack(spacing: 0) {
             HStack(spacing: 20) {
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(title).font(.system(size: 15, weight: .semibold))
-                    Text(note).foregroundStyle(.secondary)
-                }
+                Text(title).font(.system(size: 14, weight: .medium))
                 Spacer(minLength: 8)
-                control().fixedSize()
+                control()
             }
-            .frame(minHeight: 72)
+            .frame(height: 50)
             if !last { Divider() }
         }
-        .padding(.horizontal, 22)
+        .padding(.horizontal, 20)
     }
 }
 

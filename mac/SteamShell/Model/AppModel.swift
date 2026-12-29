@@ -13,6 +13,9 @@ enum AchievementFilter: String, CaseIterable { case all = "All", unlocked = "Unl
 enum Theme: String, CaseIterable, Identifiable {
     case system = "System", light = "Light", dark = "Dark"
     var id: String { rawValue }
+
+    /// The switch has two positions. The one that macOS has now means to follow macOS again.
+    static func choice(dark: Bool, systemDark: Bool) -> Theme { dark == systemDark ? .system : dark ? .dark : .light }
 }
 
 /// One line of the panel that opens with ⌘K.
@@ -897,6 +900,11 @@ final class AppModel {
     }
 
     // MARK: small things
+
+    func use(dark: Bool) {
+        // the setting of macOS itself, also while the app has a theme of its own
+        theme = Theme.choice(dark: dark, systemDark: settings.string(forKey: "AppleInterfaceStyle") == "Dark")
+    }
 
     private func applyTheme() {
         NSApplication.shared.appearance = switch theme {

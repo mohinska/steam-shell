@@ -67,6 +67,8 @@ struct SmallButton: View {
     let title: String
     var keys: String?
     var icon: String?
+    /// the same for several buttons that stand in a column
+    var width: CGFloat?
     var on = false
     let action: () -> Void
 
@@ -79,7 +81,7 @@ struct SmallButton: View {
             }
             .foregroundStyle(on ? AnyShapeStyle(.white) : AnyShapeStyle(.primary))
             .padding(.horizontal, 12)
-            .frame(height: 30)
+            .frame(width: width, height: 30)
             .background(on ? AnyShapeStyle(Color.accentColor) : AnyShapeStyle(.quaternary), in: .rect(cornerRadius: Look.small))
         }
         .buttonStyle(PressStyle())
@@ -104,5 +106,36 @@ struct BackButton: View {
             .frame(height: 22)
         }
         .buttonStyle(PressStyle())
+    }
+}
+
+/// One of several things to choose from a menu; looks like a `SmallButton`.
+struct ChoiceButton<Value: Hashable>: View {
+    let title: String
+    let options: [(value: Value, label: String)]
+    @Binding var chosen: Value
+    let width: CGFloat
+
+    var body: some View {
+        Menu {
+            Picker(title, selection: $chosen) {
+                ForEach(options, id: \.value) { Text($0.label).tag($0.value) }
+            }
+            .pickerStyle(.inline)
+            .labelsHidden()
+        } label: {
+            HStack(spacing: 6) {
+                Text(options.first { $0.value == chosen }?.label ?? "").font(.system(size: 13, weight: .semibold)).lineLimit(1)
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.up.chevron.down").font(.system(size: 10, weight: .semibold))
+            }
+            .padding(.horizontal, 12)
+            .frame(width: width, height: 30)
+            .background(.quaternary, in: .rect(cornerRadius: Look.small))
+        }
+        .menuStyle(.button)
+        .menuIndicator(.hidden)
+        .buttonStyle(PressStyle())
+        .accessibilityLabel(title)
     }
 }

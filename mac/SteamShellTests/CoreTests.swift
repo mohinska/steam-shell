@@ -190,6 +190,13 @@ final class CoreTests: XCTestCase {
         XCTAssertEqual(Shortcut.of(.init(key: 53, typing: true, panelOpen: true)), .back)
     }
 
+    func testTheSwitchOfTheTheme() {
+        XCTAssertEqual(Theme.choice(dark: true, systemDark: false), .dark)
+        XCTAssertEqual(Theme.choice(dark: false, systemDark: true), .light)
+        XCTAssertEqual(Theme.choice(dark: true, systemDark: true), .system)
+        XCTAssertEqual(Theme.choice(dark: false, systemDark: false), .system)
+    }
+
     func testMovingThroughCards() {
         func next(_ index: Int, _ direction: Direction) -> Int? { CardGrid.next(from: index, count: 8, columns: 3, direction) }
         XCTAssertEqual(next(0, .right), 1)
