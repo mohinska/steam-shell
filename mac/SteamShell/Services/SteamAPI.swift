@@ -20,6 +20,7 @@ struct SteamAPI: Sendable {
     func games() async throws -> [Game] {
         try Self.readGames(await get("IPlayerService/GetOwnedGames/v1", [
             "steamid": steamId, "include_appinfo": "1", "include_played_free_games": "1",
+            "skip_unvetted_apps": "false", // or games that Steam still calls "limited" are left out
         ]))
     }
 

@@ -342,6 +342,11 @@ final class CoreTests: XCTestCase {
         XCTAssertEqual(Discover.ids(in: "Sorry", without: 7), [])
     }
 
+    func testFreeGamesStayWithoutSteam() {
+        XCTAssertEqual(AppModel.wished(steam: [1, 2], kept: [2, 570]), [1, 2, 570])
+        XCTAssertEqual(AppModel.wished(steam: [], kept: [570]), [570])
+    }
+
     func testSwipeLeadsBack() {
         func swipe(_ steps: [(CGFloat, CGFloat)], allowed: Bool = true) -> Int {
             var swipe = Swipe()

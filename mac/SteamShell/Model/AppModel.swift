@@ -123,6 +123,9 @@ final class AppModel {
         return (wishlist + hits + discovered.map(\.hit)).filter { seen.insert($0.id).inserted }
     }
 
+    /// Free games that were saved. Steam does not take all of them into its wishlist, so the app remembers them itself.
+    private var kept: [StoreHit] = []
+
     private(set) var discovered: [Discover.Found] = []
     private(set) var discovering = false
     private(set) var discoverProblem: String?
@@ -289,6 +292,7 @@ final class AppModel {
         if sample {
             (sample, games, achievements, hits, wishlist, pages, hitId, gameId) = (false, [], [:], [], [], [:], nil, nil)
             discovered = []
+            kept = []
             similar = [:]
         }
         connected = true
@@ -298,6 +302,7 @@ final class AppModel {
         profile = cache.read(Profile.self, "profile")
         achievements = cache.read([Int: AchievementSet].self, "achievements") ?? [:]
         wishlist = cache.read([StoreHit].self, "wishlist") ?? []
+        kept = cache.read([StoreHit].self, "kept") ?? []
         if let saved = cache.read(SavedDiscoveries.self, "discoveries") { (discovered, deck, discoveredFor, discoveredAt) = (saved.found, saved.deck, saved.seeds, saved.date) }
         macPages = cache.read([String: AppStorePage].self, "appstore") ?? [:]
         pages = cache.read([Int: StorePage].self, "pages") ?? [:]
@@ -1046,11 +1051,22 @@ final class AppModel {
         if add { wishlist.insert(hit, at: 0) } else { wishlist.removeAll { $0.id == hit.id } }
         status = add ? "\(hit.name) is in the wishlist" : "\(hit.name) left the wishlist"
         guard !sample else { return }
+        let ours = add ? pages[hit.id]?.free ?? (hit.price?.final == 0) : kept.contains { $0.id == hit.id }
+        if ours {
+            kept.removeAll { $0.id == hit.id }
+            if add { kept.append(hit) }
+            cache?.write(kept, "kept")
+            cache?.write(wishlist, "wishlist")
+        }
         Task {
             do {
                 try await session.change(hit.id, add: add)
                 cache?.write(wishlist, "wishlist")
             } catch {
+                if ours, error as? APIError != .signedOut {
+                    if add { status = "\(hit.name) is saved in this app, Steam did not take it" }
+                    return
+                }
                 wishlist = before
                 if error as? APIError == .signedOut {
                     signedIn = false
@@ -1079,9 +1095,9 @@ final class AppModel {
         }
         if !sure { ids = (try? await catalog.wishlist(account)) ?? [] }
         guard sure || !ids.isEmpty else { return }
-        ids.removeAll(where: owns)
+        ids = Self.wished(steam: ids, kept: kept.map(\.id)).filter { !owns($0) }
         let found = (try? await catalog.items(ids)) ?? [:]
-        let known = Dictionary(wishlist.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let known = Dictionary((wishlist + kept).map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         var all: [StoreHit] = [], asked = 0
         for id in ids {
             if let hit = found[id]?.hit ?? known[id] {
@@ -1097,6 +1113,8 @@ final class AppModel {
         cache?.write(wishlist, "wishlist")
         if onWishes, hit == nil { group = .games }
     }
+
+    nonisolated static func wished(steam: [Int], kept: [Int]) -> [Int] { steam + kept.filter { !steam.contains($0) } }
 
     /// The biggest discounts first, then by name.
     nonisolated static func sorted(_ wishes: [StoreHit]) -> [StoreHit] {
