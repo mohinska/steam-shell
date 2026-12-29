@@ -15,7 +15,9 @@ private struct DotCanvas: View {
             // a photo is cut at both edges, a scene only above, it stands on its ground
             let spare = size.height - cell * CGFloat(image.rows)
             let top = image.photo ? spare / 2 : spare
-            var layers = [Path(), Path(), Path(), Path()]
+            // from faint to strong in small steps, so that a dot can brighten smoothly; the last one is for lights
+            let steps = 12
+            var layers = [Path](repeating: Path(), count: steps + 1)
             for y in 0..<image.rows {
                 for x in 0..<image.cols {
                     let value = image.values[y * image.cols + x]
@@ -27,13 +29,15 @@ private struct DotCanvas: View {
                     let side = cell * (0.28 + 0.56 * ink)
                     let inset = (cell - side) / 2
                     let dot = CGRect(x: left + CGFloat(x) * cell + inset, y: top + CGFloat(y) * cell + inset, width: side, height: side)
-                    layers[value > 1 ? 3 : ink < 0.2 ? 0 : ink < 0.65 ? 1 : 2].addRect(dot)
+                    layers[value > 1 ? steps : min(Int(ink * Double(steps)), steps - 1)].addRect(dot)
                 }
             }
-            for (layer, strength) in zip(layers, [0.16, 0.5, 0.94]) {
-                context.fill(layer, with: .color(.primary.opacity(strength)))
+            for step in 0..<steps {
+                // the background of a scene is made of faint dots, it needs more light than a photo
+                let strength = pow(Double(step) / Double(steps - 1), image.photo ? 1 : 0.65)
+                context.fill(layers[step], with: .color(.primary.opacity(0.14 + 0.82 * strength)))
             }
-            context.fill(layers[3], with: .color(.orange))
+            context.fill(layers[steps], with: .color(.orange))
         }
         .background(scheme == .dark ? Color.black : Color(white: 0.945))
         .clipShape(.rect(cornerRadius: Look.corner))
@@ -71,7 +75,7 @@ struct ScenePlayer: View {
     @Environment(\.accessibilityReduceMotion) private var calm
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 20, paused: calm)) { now in
+        TimelineView(.animation(minimumInterval: 1.0 / 60, paused: calm)) { now in
             DotCanvas(image: scene.frame(at: now.date.timeIntervalSince(start) + 2))
         }
     }
@@ -84,7 +88,7 @@ struct DotSpinner: View {
     @Environment(\.accessibilityReduceMotion) private var calm
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 20, paused: calm)) { now in
+        TimelineView(.animation(minimumInterval: 1.0 / 60, paused: calm)) { now in
             let head = now.date.timeIntervalSinceReferenceDate * 9
             Canvas { context, size in
                 let dot = size.width / 3
