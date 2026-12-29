@@ -55,7 +55,7 @@ enum Format {
 
     /// Descriptions in the store come with HTML entities.
     static func plain(_ text: String) -> String {
-        let entities = ["&quot;": "\"", "&#39;": "'", "&lt;": "<", "&gt;": ">", "&nbsp;": " ", "&amp;": "&"]
+        let entities = ["&quot;": "\"", "&#39;": "'", "&lt;": "<", "&gt;": ">", "&nbsp;": " ", "&reg;": "®", "&trade;": "™", "&amp;": "&"]
         var out = text.replacingOccurrences(of: "<[^>]+>", with: "", options: .regularExpression)
         for (entity, sign) in entities where entity != "&amp;" { out = out.replacingOccurrences(of: entity, with: sign) }
         return out.replacingOccurrences(of: "&amp;", with: "&")

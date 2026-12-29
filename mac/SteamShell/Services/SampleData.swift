@@ -41,6 +41,13 @@ enum SampleData {
         return sets
     }
 
+    static let requirements = Requirements(systems: ["macOS", "Windows"].map { name in
+        Requirements.System(name: name,
+                            minimum: [.init(name: "OS", value: name == "macOS" ? "macOS 12" : "Windows 10"), .init(name: "Memory", value: "4 GB RAM"),
+                                      .init(name: "Storage", value: "2 GB available space")],
+                            recommended: [.init(name: "OS", value: name == "macOS" ? "macOS 14" : "Windows 11"), .init(name: "Memory", value: "8 GB RAM")])
+    })
+
     static let pages: [StorePage] = [
         page(23, "Moon Post", 24900, "Deliver letters across a quiet moon, one crater at a time.", "Adventure", 22),
         page(21, "Moth and Lamp", 18000, "A short puzzle game about finding light without touching it.", "Puzzle", 14),
@@ -61,6 +68,6 @@ enum SampleData {
 
     private static func page(_ id: Int, _ name: String, _ price: Int, _ about: String, _ genre: String, _ achievements: Int) -> StorePage {
         StorePage(id: id, name: name, about: about, price: Price(currency: "UAH", initial: price, final: price), free: false,
-                  platforms: Platforms(mac: true, windows: true), genres: [genre], released: "2026", achievements: achievements, header: nil, photos: [])
+                  platforms: Platforms(mac: true, windows: true), requirements: requirements, genres: [genre], released: "2026", achievements: achievements, header: nil, photos: [])
     }
 }

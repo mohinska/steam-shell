@@ -4,7 +4,7 @@
 |---|---|---|---|
 | Library, hours, profile | `api.steampowered.com`: GetOwnedGames, GetPlayerSummaries | yes | yes |
 | Achievements | `api.steampowered.com`: GetPlayerAchievements, GetSchemaForGame, GetGlobalAchievementPercentagesForApp | yes | yes |
-| Store search and pages | `store.steampowered.com/api`: storesearch, appdetails | no | **no** |
+| Store search and pages, systems and requirements | `store.steampowered.com/api`: storesearch, appdetails | no | **no** |
 | Prices and covers of many games | `api.steampowered.com`: IStoreBrowseService/GetItems | no | **no** |
 | Wishlist, public | `api.steampowered.com`: IWishlistService/GetWishlist | no | **no** |
 | Wishlist, private, and changing it | `store.steampowered.com`: dynamicstore/userdata, api/addtowishlist, api/removefromwishlist | sign-in | **no** |

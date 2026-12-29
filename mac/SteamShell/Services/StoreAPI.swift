@@ -42,16 +42,36 @@ struct StoreAPI: Sendable {
             struct Shot: Decodable { let path_thumbnail: String, path_full: String? }
             struct Release: Decodable { let date: String }
             struct Count: Decodable { let total: Int? }
+            /// an empty list instead of an object when there is nothing to say
+            struct Needs: Decodable {
+                var minimum = "", recommended = ""
+                enum CodingKeys: CodingKey { case minimum, recommended }
+                init(from decoder: Decoder) throws {
+                    guard let box = try? decoder.container(keyedBy: CodingKeys.self) else { return }
+                    minimum = (try? box.decode(String.self, forKey: .minimum)) ?? ""
+                    recommended = (try? box.decode(String.self, forKey: .recommended)) ?? ""
+                }
+            }
             let name: String
             let short_description: String?, header_image: String?, is_free: Bool?, price_overview: Price?
             let platforms: [String: Bool]?, genres: [Genre]?, screenshots: [Shot]?, release_date: Release?, achievements: Count?
+            let mac_requirements: Needs?, pc_requirements: Needs?, linux_requirements: Needs?
         }
         guard let body = try JSONDecoder().decode([String: Entry].self, from: data)["\(id)"]?.data else { throw APIError.unreadable }
+        let platforms = Platforms(mac: body.platforms?["mac"] ?? false, windows: body.platforms?["windows"] ?? false,
+                                  linux: body.platforms?["linux"] ?? false)
+        // Steam lists requirements also for systems the game was never made for
+        let needs = [("macOS", platforms.mac, body.mac_requirements), ("Windows", platforms.windows, body.pc_requirements),
+                     ("Linux", platforms.linux, body.linux_requirements)]
+        let systems = needs.compactMap { name, there, needs -> Requirements.System? in
+            guard there, let needs else { return nil }
+            let system = Requirements.System(name: name, minimum: Requirements.lines(needs.minimum), recommended: Requirements.lines(needs.recommended))
+            return system.minimum.isEmpty && system.recommended.isEmpty ? nil : system
+        }
         return StorePage(
             id: id, name: body.name, about: Format.plain(body.short_description ?? ""), price: body.price_overview,
             free: body.is_free ?? false,
-            platforms: Platforms(mac: body.platforms?["mac"] ?? false, windows: body.platforms?["windows"] ?? false,
-                                 linux: body.platforms?["linux"] ?? false),
+            platforms: platforms, requirements: Requirements(systems: systems),
             genres: (body.genres ?? []).map(\.description), released: body.release_date?.date ?? "",
             achievements: body.achievements?.total, header: body.header_image.flatMap(URL.init(string:)),
             photos: (body.screenshots ?? []).compactMap { shot in

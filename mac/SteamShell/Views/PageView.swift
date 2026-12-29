@@ -26,6 +26,7 @@ struct PageView: View {
                     .padding(.horizontal, 4)
                     if let page {
                         about(page)
+                        if !page.requirements.systems.isEmpty { RequirementsCard(requirements: page.requirements).id(page.id) }
                     } else {
                         Text(model.storeProblem ?? "Loading the page").foregroundStyle(.secondary).card()
                     }

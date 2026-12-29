@@ -49,6 +49,7 @@ final class AppModel {
     private(set) var covers: [Int: URL] = [:]
     /// where the games run, asked when a game is opened
     private(set) var platforms: [Int: Platforms] = [:]
+    private(set) var requirements: [Int: Requirements] = [:]
     /// how many cards or achievements stand side by side, told by the views
     var columns: [CardGroup: Int] = [:]
     /// the chosen card is one of the wishlist, not a game
@@ -243,6 +244,7 @@ final class AppModel {
         achievements = cache.read([Int: AchievementSet].self, "achievements") ?? [:]
         wishlist = cache.read([StoreHit].self, "wishlist") ?? []
         platforms = cache.read([Int: Platforms].self, "platforms") ?? [:]
+        requirements = cache.read([Int: Requirements].self, "requirements") ?? [:]
         covers = cache.read([Int: URL].self, "covers") ?? [:]
         installed = SteamClient.installed()
         show(games: cache.read([Game].self, "games") ?? [])
@@ -364,15 +366,21 @@ final class AppModel {
     }
 
     private func loadPlatforms(_ id: Int) {
-        guard platforms[id] == nil else { return }
-        if sample { platforms[id] = Platforms(mac: true, windows: true, linux: id.isMultiple(of: 2)); return }
+        guard platforms[id] == nil || requirements[id] == nil else { return }
+        if sample {
+            platforms[id] = Platforms(mac: true, windows: true)
+            requirements[id] = SampleData.requirements
+            return
+        }
         platformTask?.cancel()
         let store = StoreAPI(region: region)
         platformTask = Task {
             try? await Task.sleep(for: .milliseconds(150))
             guard !Task.isCancelled, let page = try? await store.page(id) else { return }
             platforms[id] = page.platforms
+            requirements[id] = page.requirements
             cache?.write(platforms, "platforms")
+            cache?.write(requirements, "requirements")
         }
     }
 

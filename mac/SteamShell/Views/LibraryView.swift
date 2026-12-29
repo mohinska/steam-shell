@@ -115,6 +115,9 @@ struct GameView: View {
                         if let platforms = model.platforms[game.id] { PlatformsCard(platforms: platforms).frame(width: 190) }
                         Spacer(minLength: 0)
                     }
+                    if let needs = model.requirements[game.id], !needs.systems.isEmpty {
+                        RequirementsCard(requirements: needs).id(game.id).frame(maxWidth: 844)
+                    }
                 }
                 .padding(.horizontal, 24)
                 .padding(.bottom, 24)

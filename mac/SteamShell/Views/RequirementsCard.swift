@@ -1,0 +1,39 @@
+import SwiftUI
+
+/// What the game needs, one system at a time; macOS first when the game runs on it.
+struct RequirementsCard: View {
+    let requirements: Requirements
+    @State private var chosen: String?
+
+    var body: some View {
+        if let system = requirements.systems.first(where: { $0.name == chosen }) ?? requirements.systems.first {
+            VStack(alignment: .leading, spacing: 16) {
+                HStack(spacing: 6) {
+                    Text("System requirements").font(.system(size: 16, weight: .bold))
+                    Spacer()
+                    ForEach(requirements.systems, id: \.name) { item in
+                        SmallButton(title: item.name, on: item.name == system.name) { chosen = item.name }
+                    }
+                }
+                HStack(alignment: .top, spacing: 32) {
+                    if !system.minimum.isEmpty { column("Minimum", system.minimum) }
+                    if !system.recommended.isEmpty { column("Recommended", system.recommended) }
+                }
+            }
+            .card()
+        }
+    }
+
+    private func column(_ title: String, _ lines: [Requirements.Line]) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(title).fontWeight(.semibold)
+            ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
+                VStack(alignment: .leading, spacing: 2) {
+                    if !line.name.isEmpty { Text(line.name).font(.system(size: 12)).foregroundStyle(.secondary) }
+                    Text(line.value).fixedSize(horizontal: false, vertical: true).textSelection(.enabled)
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .topLeading)
+    }
+}

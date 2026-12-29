@@ -88,6 +88,7 @@ struct StorePage: Hashable, Sendable {
     let price: Price?
     let free: Bool
     let platforms: Platforms
+    let requirements: Requirements
     let genres: [String]
     let released: String
     let achievements: Int?

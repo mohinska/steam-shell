@@ -74,16 +74,27 @@ final class CoreTests: XCTestCase {
         XCTAssertNil(hits[1].price)
     }
 
+    func testRequirementsWithoutAList() {
+        XCTAssertEqual(Requirements.lines("<strong>Minimum:</strong><br><strong>Memory:</strong> 2 GB RAM<br />Any Mac"),
+                       [.init(name: "Memory", value: "2 GB RAM"), .init(name: "", value: "Any Mac")])
+        XCTAssertEqual(Requirements.lines(""), [])
+    }
+
     func testStorePage() throws {
         let page = try StoreAPI.readPage(data("""
         {"7":{"success":true,"data":{"name":"N","short_description":"You &amp; <b>me</b> &quot;now&quot;","header_image":"https://x.y/h.jpg",
          "price_overview":{"currency":"UAH","initial":100,"final":100,"discount_percent":0},"platforms":{"windows":true,"mac":false,"linux":true},
+         "mac_requirements":{"minimum":"<ul><li><strong>OS:</strong> 10.15</li></ul>"},"linux_requirements":[],
+         "pc_requirements":{"minimum":"<strong>Minimum:</strong><br><ul class='bb_ul'><li><strong>OS *:</strong> Windows&reg; 10<br></li><li>Needs a gamepad<br></li></ul>"},
          "genres":[{"id":"1","description":"Indie"}],"screenshots":[{"id":0,"path_thumbnail":"https://x.y/s.jpg","path_full":"https://x.y/full.jpg"}],
          "release_date":{"coming_soon":false,"date":"15 Sep, 2015"}}}}
         """), id: 7)
         XCTAssertEqual(page.about, "You & me \"now\"")
         XCTAssertEqual(page.genres, ["Indie"])
         XCTAssertEqual(page.platforms.names, "Windows, Linux")
+        XCTAssertEqual(page.requirements.systems.map(\.name), ["Windows"], "not for a system without the game, nor an empty one")
+        XCTAssertEqual(page.requirements.systems.first?.minimum, [.init(name: "OS", value: "Windows® 10"), .init(name: "", value: "Needs a gamepad")])
+        XCTAssertEqual(page.requirements.systems.first?.recommended, [])
         XCTAssertEqual(page.photos.map(\.full.absoluteString), ["https://x.y/full.jpg"])
         XCTAssertThrowsError(try StoreAPI.readPage(data(#"{"7":{"success":false}}"#), id: 7))
     }
