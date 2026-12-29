@@ -128,7 +128,6 @@ struct BackButton: View {
             HStack(spacing: 6) {
                 Image(systemName: "chevron.left")
                 Text(title).lineLimit(1)
-                Keys("Esc")
             }
             .font(.system(size: 13, weight: .semibold))
             .foregroundStyle(.secondary)
