@@ -77,3 +77,25 @@ struct Cards<Content: View>: View {
         }
     }
 }
+
+/// A game of this Mac: its icon has a shape of its own, so there is no frame around it.
+struct MacCard: View {
+    let game: MacGame
+    let chosen: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            VStack(spacing: 6) {
+                AppIcon(path: game.path)
+                    .padding(8)
+                    .background(chosen ? AnyShapeStyle(.quaternary) : AnyShapeStyle(.clear), in: .rect(cornerRadius: Look.corner + 4))
+                    .overlay { if chosen { RoundedRectangle(cornerRadius: Look.corner + 4).strokeBorder(Color.accentColor, lineWidth: 3) } }
+                Text(game.name).font(.system(size: 13, weight: .semibold)).lineLimit(1)
+            }
+        }
+        .buttonStyle(PressStyle())
+        .springy(chosen)
+        .accessibilityAddTraits(chosen ? .isSelected : [])
+    }
+}

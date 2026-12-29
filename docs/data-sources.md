@@ -9,10 +9,12 @@
 | Wishlist, public | `api.steampowered.com`: IWishlistService/GetWishlist | no | **no** |
 | Wishlist, private, and changing it | `store.steampowered.com`: dynamicstore/userdata, api/addtowishlist, api/removefromwishlist | sign-in | **no** |
 | Pictures | Steam's picture servers | no | no |
+| Games without Steam: name, icon, genre, version, last use | the apps in `/Applications` and `~/Applications`, read only | no | yes |
 | Account name, installed games | files of Steam on this Mac, read only | no | no |
 
 Everything is free. Nothing is sent anywhere but to Steam.
 
+- **Game Center.** Apple gives an app only its own Game Center data, so achievements and hours of other games cannot be read.
 - **Limits.** The Web API allows 100,000 requests a day. The store has no published limit; people report about 200 requests in 5 minutes, so the search waits for a pause in typing.
 - **The store may break.** Its addresses are not documented and can change without notice. The library does not depend on them.
 - **Private profiles.** With "Game details" not public, Steam may refuse achievements even to the owner's key.

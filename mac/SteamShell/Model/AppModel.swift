@@ -2,11 +2,12 @@ import AppKit
 import Observation
 import ServiceManagement
 
-/// `library` has the cards: the games and the wishlist below. `game` is one of the own games, `page` one of the store.
-enum Screen: Hashable { case library, game, achievements, page, account }
+/// `library` has the cards: the games and the wishlist below. `game` is one of the own games, `page` one of the store,
+/// `mac` one that is on this Mac without Steam.
+enum Screen: Hashable { case library, game, achievements, page, mac, account }
 
-/// The two groups of cards in the library.
-enum CardGroup: Hashable { case games, wishes, achievements }
+/// Groups of cards; the first three lie one below the other in the library.
+enum CardGroup: String, Hashable { case games, mac, wishes, achievements }
 
 enum AchievementFilter: String, CaseIterable { case all = "All", unlocked = "Unlocked", left = "Left" }
 
@@ -25,7 +26,7 @@ enum Theme: String, CaseIterable, Identifiable {
 
 /// One line of the panel that opens with ⌘K.
 struct PanelRow: Identifiable, Equatable {
-    enum Kind: Equatable { case game(Game), store(StoreHit), screen(Screen), refresh }
+    enum Kind: Equatable { case game(Game), mac(MacGame), store(StoreHit), screen(Screen), refresh }
     let kind: Kind
     let title: String
     let note: String
@@ -33,6 +34,7 @@ struct PanelRow: Identifiable, Equatable {
     var id: String {
         switch kind {
         case .game(let game): "game-\(game.id)"
+        case .mac(let game): "mac-\(game.id)"
         case .store(let hit): "store-\(hit.id)"
         case .screen(let screen): "screen-\(screen)"
         case .refresh: "refresh"
@@ -57,8 +59,15 @@ final class AppModel {
     private(set) var covers: [Int: URL] = [:]
     /// how many cards or achievements stand side by side, told by the views
     var columns: [CardGroup: Int] = [:]
-    /// the chosen card is one of the wishlist, not a game
-    private(set) var onWishes = false
+    /// where the chosen card is
+    private(set) var group = CardGroup.games
+    var onWishes: Bool { group == .wishes }
+    private(set) var folded: Set<CardGroup> = []
+
+    /// games of this Mac that are not from Steam
+    private(set) var macGames: [MacGame] = []
+    private(set) var macId: String?
+    var macGame: MacGame? { macGames.first { $0.id == macId } }
 
     var filter = AchievementFilter.all { didSet { achievementId = shownAchievements.first?.id } }
     private(set) var achievementId: String?
@@ -162,6 +171,7 @@ final class AppModel {
         theme = Theme(rawValue: settings.string(forKey: "theme") ?? "") ?? .system
         region = settings.string(forKey: "region") ?? "UA"
         quietSteam = settings.object(forKey: "quietSteam") as? Bool ?? true
+        folded = Set((settings.stringArray(forKey: "folded") ?? []).compactMap(CardGroup.init))
         hotKey = HotKey.Choice(rawValue: settings.string(forKey: "hotKey") ?? "") ?? .controlOptionS
     }
 
@@ -243,6 +253,9 @@ final class AppModel {
         hitId = wishlist.first?.id
         show(games: SampleData.games())
         installed = Set(games.map(\.id))
+        macGames = SampleData.macGames
+        macId = macGames.first?.id
+        folded = []
         status = "Sample games"
     }
 
@@ -260,6 +273,7 @@ final class AppModel {
         pages = cache.read([Int: StorePage].self, "pages") ?? [:]
         covers = cache.read([Int: URL].self, "covers") ?? [:]
         installed = SteamClient.installed()
+        Task { await findMacGames() }
         show(games: cache.read([Game].self, "games") ?? [])
     }
 
@@ -284,6 +298,7 @@ final class AppModel {
             synced = .now
             status = "Synced just now"
             syncAchievements()
+            await findMacGames()
             await loadCovers()
             await syncWishlist()
         } catch {
@@ -295,6 +310,7 @@ final class AppModel {
     func becameActive() {
         guard connected, !connecting else { return }
         installed = SteamClient.installed() // something may have been installed meanwhile
+        Task { await findMacGames() }
         guard Date.now.timeIntervalSince(synced) > 60 else { return }
         Task { await refresh() }
     }
@@ -426,6 +442,62 @@ final class AppModel {
         }
     }
 
+    // MARK: games of this Mac
+
+    private func findMacGames() async {
+        guard !sample else { return }
+        let found = await MacApps.games(added: settings.stringArray(forKey: "addedApps") ?? [], hidden: Set(settings.stringArray(forKey: "hiddenApps") ?? []))
+        // Steam puts shortcuts to its games among the apps, those are in the library already
+        let known = Set(games.map { $0.name.lowercased() })
+        macGames = Self.sorted(found.filter { !known.contains($0.name.lowercased()) })
+        if macGame == nil { macId = macGames.first?.id }
+        if group == .mac, macGames.isEmpty { group = .games }
+    }
+
+    nonisolated static func sorted(_ games: [MacGame]) -> [MacGame] {
+        games.sorted {
+            let first = $0.lastUsed ?? .distantPast, second = $1.lastUsed ?? .distantPast
+            return first == second ? $0.name.localizedStandardCompare($1.name) == .orderedAscending : first > second
+        }
+    }
+
+    func addMacGames() {
+        let chosen = sample ? [] : MacApps.choose()
+        guard !chosen.isEmpty else { return }
+        settings.set((settings.stringArray(forKey: "addedApps") ?? []).filter { !chosen.contains($0) } + chosen, forKey: "addedApps")
+        settings.set((settings.stringArray(forKey: "hiddenApps") ?? []).filter { !chosen.contains($0) }, forKey: "hiddenApps")
+        if folded.contains(.mac) { fold(.mac) }
+        Task { await findMacGames() }
+    }
+
+    /// Only the library forgets it, the app stays on the Mac.
+    func remove(_ game: MacGame) {
+        macGames.removeAll { $0.id == game.id }
+        macId = macGames.first?.id
+        status = "\(game.name) left the library"
+        go(.library)
+        group = .games
+        guard !sample else { return }
+        settings.set((settings.stringArray(forKey: "addedApps") ?? []).filter { $0 != game.path }, forKey: "addedApps")
+        settings.set((settings.stringArray(forKey: "hiddenApps") ?? []) + [game.path], forKey: "hiddenApps")
+    }
+
+    func open(mac id: String) {
+        macId = id
+        group = .mac
+        cameFrom = []
+        screen = .mac
+    }
+
+    func showInFinder(_ game: MacGame) { if !sample { MacApps.showInFinder(game) } }
+
+    /// Folds a group of the library or opens it again.
+    func fold(_ which: CardGroup) {
+        if folded.remove(which) == nil { folded.insert(which) }
+        if !sample { settings.set(folded.map(\.rawValue).sorted(), forKey: "folded") }
+        if folded.contains(group), let open = openGroups.first { group = open }
+    }
+
     // MARK: the store
 
     private func showHit() {
@@ -465,6 +537,9 @@ final class AppModel {
             let set = achievements[game.id]
             let count = set.map { $0.total > 0 ? ", \($0.doneCount)/\($0.total)" : "" } ?? ""
             return PanelRow(kind: .game(game), title: game.name, note: "Library" + count)
+        }
+        rows += macGames.filter { !text.isEmpty && Search.rank($0.name, text) != nil }.prefix(4).map {
+            PanelRow(kind: .mac($0), title: $0.name, note: "On this Mac")
         }
         if !text.isEmpty {
             let wished = wishlist.filter { !owns($0.id) && Search.rank($0.name, text) != nil }
@@ -526,6 +601,7 @@ final class AppModel {
         panelOpen = false
         switch row.kind {
         case .game(let game): open(game: game.id)
+        case .mac(let game): open(mac: game.id)
         case .store(let hit): open(hit: hit.id)
         case .screen(let screen): go(screen)
         case .refresh: Task { await refresh() }
@@ -536,7 +612,7 @@ final class AppModel {
 
     func open(game id: Int) {
         gameId = id
-        onWishes = false
+        group = .games
         cameFrom = []
         screen = .game
         showGame()
@@ -544,7 +620,7 @@ final class AppModel {
 
     func open(hit id: Int) {
         hitId = id
-        onWishes = wishes(id)
+        group = wishes(id) ? .wishes : .games
         cameFrom = []
         photo = nil
         screen = .page
@@ -617,7 +693,7 @@ final class AppModel {
         switch screen {
         case .achievements: go(.game)
         case .page: leavePage()
-        case .game, .account: go(.library)
+        case .game, .mac, .account: go(.library)
         case .library: break
         }
     }
@@ -629,7 +705,7 @@ final class AppModel {
             return
         }
         // up and down lead only through things that lie in rows; an open game, photo or achievement has just a next one
-        let single = closeUp || photo != nil || screen == .game || screen == .page
+        let single = closeUp || photo != nil || screen == .game || screen == .page || screen == .mac
         if single, direction == .up || direction == .down { return }
         if let photo {
             self.photo = CardGrid.next(from: photo, count: photos.count, columns: 1, direction) ?? photo
@@ -645,33 +721,64 @@ final class AppModel {
             moveInLibrary(direction)
         } else if screen == .page {
             if let id = next(storeCards.map(\.id), from: hitId) { hitId = id; showHit() }
+        } else if screen == .mac {
+            if let id = next(macGames.map(\.id), from: macId) { macId = id }
         } else if screen != .account {
             if let id = next(games.map(\.id), from: gameId) { gameId = id; showGame() }
         }
     }
 
-    /// The games and the wishlist lie one below the other, and the arrows go from one to the other.
-    private func moveInLibrary(_ direction: Direction) {
-        let ids = onWishes ? wishlist.map(\.id) : games.map(\.id)
-        guard let index = ids.firstIndex(of: (onWishes ? hitId : gameId) ?? -1) else {
-            if let first = games.first { choose(game: first.id) } else if let first = wishlist.first { choose(wish: first.id) }
-            return
-        }
-        let across = columns[onWishes ? .wishes : .games] ?? 1, column = index % across
-        if let next = CardGrid.next(from: index, count: ids.count, columns: across, direction) {
-            if onWishes { choose(wish: ids[next]) } else { choose(game: ids[next]) }
-        } else if !onWishes, direction == .down || direction == .right, !wishlist.isEmpty {
-            // the cards below are wider: the one closest to the same place
-            let below = columns[.wishes] ?? 1
-            choose(wish: wishlist[direction == .right ? 0 : min(column * below / across, wishlist.count - 1)].id)
-        } else if onWishes, direction == .up || direction == .left, !games.isEmpty {
-            let above = columns[.games] ?? 1, lastRow = (games.count - 1) / above * above
-            choose(game: games[direction == .left ? games.count - 1 : min(lastRow + column * above / across, games.count - 1)].id)
+    /// Groups that have cards to walk through.
+    private var openGroups: [CardGroup] {
+        [CardGroup.games, .mac, .wishes].filter { !folded.contains($0) && count($0) > 0 }
+    }
+
+    private func count(_ group: CardGroup) -> Int {
+        switch group {
+        case .games: games.count
+        case .mac: macGames.count
+        case .wishes: wishlist.count
+        case .achievements: 0
         }
     }
 
-    private func choose(game id: Int) { gameId = id; onWishes = false; showGame() }
-    private func choose(wish id: Int) { hitId = id; onWishes = true; showHit() }
+    private var chosenIndex: Int? {
+        switch group {
+        case .games: games.firstIndex { $0.id == gameId }
+        case .mac: macGames.firstIndex { $0.id == macId }
+        case .wishes: wishlist.firstIndex { $0.id == hitId }
+        case .achievements: nil
+        }
+    }
+
+    private func choose(_ index: Int, in next: CardGroup) {
+        group = next
+        switch next {
+        case .games: gameId = games[index].id; showGame()
+        case .mac: macId = macGames[index].id
+        case .wishes: hitId = wishlist[index].id; showHit()
+        case .achievements: break
+        }
+    }
+
+    /// The groups lie one below the other, and the arrows go from one to the next.
+    private func moveInLibrary(_ direction: Direction) {
+        let groups = openGroups
+        guard let place = groups.firstIndex(of: group), let index = chosenIndex else {
+            if let first = groups.first { choose(0, in: first) }
+            return
+        }
+        let across = max(columns[group] ?? 1, 1), column = index % across
+        if let next = CardGrid.next(from: index, count: count(group), columns: across, direction) { return choose(next, in: group) }
+        // the cards of another group have another width: the one closest to the same place
+        if direction == .down || direction == .right, place + 1 < groups.count {
+            let below = groups[place + 1], wide = max(columns[below] ?? 1, 1)
+            choose(direction == .right ? 0 : min(column * wide / across, count(below) - 1), in: below)
+        } else if direction == .up || direction == .left, place > 0 {
+            let above = groups[place - 1], wide = max(columns[above] ?? 1, 1), last = count(above) - 1
+            choose(direction == .left ? last : min(last / wide * wide + column * wide / across, last), in: above)
+        }
+    }
 
     /// Returns false when the key is not for the app, so that it goes on to the text field or the system.
     func handle(_ shortcut: Shortcut) -> Bool {
@@ -698,14 +805,19 @@ final class AppModel {
         case .open:
             if closeUp { return true }
             switch screen {
-            case .library: if onWishes, let hitId { open(hit: hitId) } else if let gameId { open(game: gameId) }
+            case .library:
+                switch group {
+                case .wishes: if let hitId { open(hit: hitId) }
+                case .mac: if let macId { open(mac: macId) }
+                default: if let gameId { open(game: gameId) }
+                }
             case .game: openAchievements()
             case .achievements: if let achievementId { open(achievement: achievementId) }
             case .page: if photo == nil { open(photo: 0) }
-            case .account: return false
+            case .mac, .account: return false
             }
         case .achievements:
-            guard !inStore, screen == .library || screen == .game else { return false }
+            guard group == .games, screen == .library || screen == .game else { return false }
             closeUp = false
             openAchievements()
         case .wish:
@@ -728,7 +840,10 @@ final class AppModel {
         case .play:
             guard let chosen else { break }
             choose(chosen)
-            if case .game = chosen.kind { mainAction() }
+            switch chosen.kind {
+            case .game, .mac: mainAction()
+            default: break
+            }
         case .achievements: // ⌥↩ does the second most wanted thing
             switch chosen?.kind {
             case .game(let game):
@@ -761,7 +876,7 @@ final class AppModel {
             } else if hitId == hit.id { // its card goes away, the next one is chosen
                 let ids = wishlist.map(\.id), index = ids.firstIndex(of: hit.id) ?? 0
                 hitId = index + 1 < ids.count ? ids[index + 1] : ids.dropLast().last
-                onWishes = hitId != nil
+                group = hitId == nil ? .games : .wishes
             }
         }
         if add { wishlist.insert(hit, at: 0) } else { wishlist.removeAll { $0.id == hit.id } }
@@ -816,7 +931,7 @@ final class AppModel {
         }
         wishlist = Self.sorted(all)
         cache?.write(wishlist, "wishlist")
-        if onWishes, hit == nil { onWishes = false }
+        if onWishes, hit == nil { group = .games }
     }
 
     /// The biggest discounts first, then by name.
@@ -887,7 +1002,12 @@ final class AppModel {
     /// The one big button: play or install in the library, buy in the store.
     func mainAction() {
         switch screen {
-        case .library where !onWishes, .game, .achievements:
+        case .library where group == .mac, .mac:
+            guard let macGame else { return }
+            status = "Starting \(macGame.name)"
+            used += 1
+            if !sample { Task { if await !MacApps.open(macGame) { status = "\(macGame.name) did not start" } } }
+        case .library where group == .games, .game, .achievements:
             guard let game else { return }
             let ready = installed.contains(game.id)
             ask(ready ? .play(game.id) : .install(game.id), saying: ready ? "Starting \(game.name)" : "Installing \(game.name) in Steam")

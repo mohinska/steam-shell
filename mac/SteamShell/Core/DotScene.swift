@@ -24,7 +24,6 @@ enum DotScene: CaseIterable {
         case .beam: Self.beam(&dots, time)
         case .moth: Self.moth(&dots, time)
         }
-        dots.shimmer(time)
         return DotImage(cols: Self.cols, rows: Self.rows, values: dots.values, photo: false)
     }
 
@@ -88,22 +87,7 @@ enum DotScene: CaseIterable {
                 }
             }
         }
-
-        /// Every dot breathes at its own pace, and here and there one flashes up.
-        mutating func shimmer(_ time: Double) {
-            for at in values.indices {
-                let own = DotScene.noise[at], pace = DotScene.noise[(at * 7 + 13) % values.count]
-                if values[at] > 1 { continue }
-                values[at] *= 0.86 + 0.14 * sin(time * (2.5 + pace * 5) + own * 40)
-                let turn = (time * (0.12 + own * 0.2) + pace * 9).truncatingRemainder(dividingBy: 1)
-                if turn < 0.09, pace > 0.72 {
-                    values[at] = min(values[at] + (values[at] > 0.3 ? 0.3 : 0.42) * sin(turn / 0.09 * .pi), 1)
-                }
-            }
-        }
     }
-
-    private static let noise = (0..<cols * rows).map { random($0) }
 
     private static func sprite(_ rows: [String]) -> [[UInt8]] {
         rows.map { $0.map { $0 == "#" ? 1 : $0 == "o" ? 2 : $0 == "-" ? 3 : 0 } }
@@ -120,10 +104,10 @@ enum DotScene: CaseIterable {
 
     private static let moonSprite = sprite([".##.", "####", "####", ".##."])
 
-    private static func sky(_ dots: inout Dots, _ time: Double, to bottom: Int, moon: Bool = true) {
+    private static func sky(_ dots: inout Dots, to bottom: Int, moon: Bool = true) {
         for n in 0..<26 {
             let x = Int(random(n) * Double(cols)), y = Int(random(n + 100) * Double(bottom))
-            dots.set(x, y, 0.35 + 0.3 * sin(time * (0.6 + random(n + 200)) + Double(n)))
+            dots.set(x, y, 0.2 + 0.4 * random(n + 200))
         }
         if moon { dots.draw(moonSprite, x: 80, y: 3, 0.9) }
     }
@@ -154,7 +138,7 @@ enum DotScene: CaseIterable {
 
     private static func run(_ dots: inout Dots, _ time: Double) {
         let ground = rows - 3
-        sky(&dots, time, to: 16)
+        sky(&dots, to: 16)
         for x in 0..<cols {
             let far = Double(x) + time * 2, near = Double(x) + time * 5
             let farTop = 17 + 3.5 * sin(far / 9) + 2 * sin(far / 4.1)
@@ -204,11 +188,11 @@ enum DotScene: CaseIterable {
             for part in 0..<tall { dots.point(x + sin(time * 1.6 + Double(part) * 0.6 + Double(n)) * 0.22 * Double(part), Double(25 - part), 0.5) }
         }
         let y = 11 + 1.6 * sin(time * 1.2), x = 26 + 0.8 * sin(time * 0.7)
-        for far in 1..<36 { // the light ahead fades and flickers a little
+        for far in 1..<36 { // the light ahead fades
             let wide = Double(far) * 0.2
             for side in -8...8 {
                 let inside = min(max(wide + 1 - abs(Double(side)), 0), 1)
-                dots.point(x + 21 + Double(far), y + 6 + Double(side), inside * (0.36 - Double(far) * 0.009) * (0.92 + 0.08 * sin(time * 9 + Double(far))))
+                dots.point(x + 21 + Double(far), y + 6 + Double(side), inside * (0.36 - Double(far) * 0.009))
             }
         }
         for n in 0..<2 {
@@ -232,7 +216,7 @@ enum DotScene: CaseIterable {
     private static let rock = sprite(["....##########....", "..##############..", "##################"])
 
     private static func beam(_ dots: inout Dots, _ time: Double) {
-        sky(&dots, time, to: 18, moon: false)
+        sky(&dots, to: 18, moon: false)
         let x = 44, y = 8, lamp = y + 2
         let turn = cos(time * 1.2) // towards the right, at us, towards the left
         let long = abs(turn) * 56
@@ -269,13 +253,13 @@ enum DotScene: CaseIterable {
     ].map(sprite)
 
     private static func moth(_ dots: inout Dots, _ time: Double) {
-        sky(&dots, time, to: 24)
+        sky(&dots, to: 24)
         let x = 45, y = 13
         for row in -9...9 { // the glow breathes
             for column in -16...16 {
                 let far = sqrt(Double(row * row) * 2.2 + Double(column * column))
                 let reach = 12.5 + 1.2 * sin(time * 1.7)
-                if far < reach { dots.set(x + 3 + column, y + 4 + row, 0.5 * (1 - far / reach) * (0.94 + 0.06 * sin(time * 11))) }
+                if far < reach { dots.set(x + 3 + column, y + 4 + row, 0.5 * (1 - far / reach)) }
             }
         }
         for column in 0..<cols where column.isMultiple(of: 3) { dots.set(column, rows - 2, 0.4) }

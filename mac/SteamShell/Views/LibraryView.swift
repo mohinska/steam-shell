@@ -5,7 +5,7 @@ struct LibraryView: View {
     let model: AppModel
 
     var body: some View {
-        if model.games.isEmpty {
+        if model.games.isEmpty, model.macGames.isEmpty {
             if model.busy {
                 VStack(spacing: 16) {
                     ScenePlayer(scene: .run).frame(width: 520, height: 163)
@@ -20,10 +20,10 @@ struct LibraryView: View {
             ScrollViewReader { scroll in
                 ScrollView {
                     VStack(alignment: .leading, spacing: 14) {
-                    title("Games", model.games.count)
-                    Cards(model: model, group: .games, card: 168) {
+                    title("Games", model.games.count, .games)
+                    if !model.folded.contains(.games) { Cards(model: model, group: .games, card: 132, gap: 14) {
                         ForEach(model.games) { game in
-                            Card(title: game.name, urls: covers(game), seed: game.id, shape: 2.0 / 3, chosen: !model.onWishes && game.id == model.gameId) {
+                            Card(title: game.name, urls: covers(game), seed: game.id, shape: 2.0 / 3, chosen: model.group == .games && game.id == model.gameId) {
                                 model.open(game: game.id)
                             } note: {
                                 HStack(spacing: 6) {
@@ -38,30 +38,61 @@ struct LibraryView: View {
                             }
                         }
                     }
-                    title("Wishlist", model.wishlist.count).padding(.top, 14)
-                    if model.wishlist.isEmpty { empty } else { wishes }
+                    }
+                    title("On this Mac", model.macGames.count, .mac)
+                    if !model.folded.contains(.mac) { macGames }
+                    title("Wishlist", model.wishlist.count, .wishes)
+                    if !model.folded.contains(.wishes) { if model.wishlist.isEmpty { empty } else { wishes } }
                     }
                     .padding(.horizontal, 20)
                     .padding(.bottom, 24)
                     .springy(model.wishlist)
+                    .springy(model.macGames)
+                    .springy(model.folded)
                 }
                 .onChange(of: model.gameId) { _, id in if let id { scroll.scrollTo(id) } }
                 .onChange(of: model.hitId) { _, id in if let id { scroll.scrollTo(id) } }
+                .onChange(of: model.macId) { _, id in if let id { scroll.scrollTo(id) } }
             }
             .navigationTitle("Library")
         }
     }
 
-    private func title(_ text: String, _ count: Int) -> some View {
-        HStack(spacing: 8) {
-            Text(text).font(.system(size: 20, weight: .bold))
-            Text("\(count)").foregroundStyle(.secondary).monospacedDigit()
+    /// The name of a group; a click folds it.
+    private func title(_ text: String, _ count: Int, _ group: CardGroup) -> some View {
+        let folded = model.folded.contains(group)
+        return HStack(spacing: 8) {
+            Button { model.fold(group) } label: {
+                HStack(spacing: 8) {
+                    Image(systemName: "chevron.down").font(.system(size: 12, weight: .bold)).foregroundStyle(.secondary)
+                        .rotationEffect(.degrees(folded ? -90 : 0))
+                    Text(text).font(.system(size: 18, weight: .bold))
+                    Text("\(count)").foregroundStyle(.secondary).monospacedDigit()
+                }
+                .frame(height: 30)
+            }
+            .buttonStyle(PressStyle())
+            .accessibilityLabel("\(text), \(count), \(folded ? "folded" : "open")")
+            Spacer()
+            if group == .mac, !model.sample { SmallButton(title: "Add", icon: "plus") { model.addMacGames() } }
         }
         .padding(.horizontal, 6)
     }
 
+    @ViewBuilder private var macGames: some View {
+        if model.macGames.isEmpty {
+            Text("No games found among your apps. Some do not say that they are games: add them by hand.").foregroundStyle(.secondary).card()
+        } else {
+            Cards(model: model, group: .mac, card: 104, gap: 14) {
+                ForEach(model.macGames) { game in
+                    MacCard(game: game, chosen: model.group == .mac && game.id == model.macId) { model.open(mac: game.id) }
+                }
+            }
+        }
+    }
+
     private var wishes: some View {
-        Cards(model: model, group: .wishes, card: 230) {
+        Cards(model: model, group: .wishes, card: 184, gap: 14) {
             ForEach(model.wishlist) { hit in
                 Card(title: hit.name, urls: pictures(hit), seed: hit.id, shape: 460.0 / 215, chosen: model.onWishes && hit.id == model.hitId) {
                     model.open(hit: hit.id)

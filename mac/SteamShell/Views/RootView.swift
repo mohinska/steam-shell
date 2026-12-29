@@ -45,6 +45,7 @@ struct RootView: View {
         case .game: GameView(model: model)
         case .achievements: AchievementsView(model: model)
         case .page: PageView(model: model)
+        case .mac: MacGameView(model: model)
         case .account: AccountView(model: model)
         }
     }

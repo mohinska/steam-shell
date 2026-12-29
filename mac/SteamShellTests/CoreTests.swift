@@ -248,6 +248,7 @@ final class CoreTests: XCTestCase {
         let model = AppModel()
         model.startSample()
         model.columns = [.games: 4, .wishes: 2]
+        model.fold(.mac)
         XCTAssertFalse(model.handle(.wish), "W does nothing on an own game")
         XCTAssertTrue(model.handle(.down)) // eight games in two rows
         XCTAssertTrue(model.handle(.right))
@@ -281,6 +282,62 @@ final class CoreTests: XCTestCase {
         XCTAssertEqual(model.screen, .library)
         XCTAssertTrue(model.handle(.down))
         XCTAssertTrue(model.handle(.up))
+    }
+
+    @MainActor
+    func testGroupsOfTheLibrary() async {
+        let model = AppModel()
+        model.startSample()
+        model.columns = [.games: 8, .mac: 8, .wishes: 4]
+        XCTAssertTrue(model.handle(.down))
+        XCTAssertEqual(model.group, .mac)
+        XCTAssertEqual(model.macGame?.name, "Paper Boats")
+        XCTAssertFalse(model.handle(.achievements), "Steam knows nothing about it")
+        XCTAssertTrue(model.handle(.play))
+        XCTAssertEqual(model.status, "Starting Paper Boats")
+        XCTAssertTrue(model.handle(.open))
+        XCTAssertEqual(model.screen, .mac)
+        XCTAssertTrue(model.handle(.back))
+        XCTAssertTrue(model.handle(.down))
+        XCTAssertTrue(model.onWishes)
+
+        model.fold(.wishes)
+        XCTAssertEqual(model.group, .games, "nothing stays chosen in a folded group")
+        XCTAssertTrue(model.handle(.down))
+        XCTAssertTrue(model.handle(.down))
+        XCTAssertEqual(model.group, .mac)
+
+        XCTAssertTrue(model.handle(.panel))
+        model.query = "quiet"
+        XCTAssertEqual(model.rows.first?.note, "On this Mac")
+        XCTAssertTrue(model.handle(.open))
+        XCTAssertEqual(model.macGame?.name, "Quiet Hills")
+        if let game = model.macGame { model.remove(game) }
+        XCTAssertEqual(model.macGames.map(\.name), ["Paper Boats"])
+        XCTAssertEqual(model.screen, .library)
+    }
+
+    func testGamesAmongTheApps() throws {
+        let root = URL.temporaryDirectory.appending(path: "My Apps \(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: root) }
+        func app(_ path: String, _ info: [String: Any], file: String = "Contents/Info.plist") throws {
+            let file = root.appending(path: path).appending(path: file)
+            try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try PropertyListSerialization.data(fromPropertyList: info, format: .xml, options: 0).write(to: file)
+        }
+        try app("Chess.app", ["CFBundleName": "Chess", "CFBundleShortVersionString": "3.1", "LSApplicationCategoryType": "public.app-category.role-playing-games"])
+        try app("Vendor/Inside.app", ["LSApplicationCategoryType": "public.app-category.games"])
+        try app("Steam.app", ["CFBundleIdentifier": "com.valvesoftware.steam", "LSApplicationCategoryType": "public.app-category.games"])
+        try app("Notes.app", ["CFBundleName": "Notes", "LSApplicationCategoryType": "public.app-category.productivity"])
+        try app("Silent.app", ["CFBundleName": "Silent"])
+        try app("Pad.app", ["itemName": "Pad Game", "genre": "Games", "genreId": 6014], file: "Wrapper/iTunesMetadata.plist")
+        XCTAssertEqual(Set(MacGame.find(in: [root]).map(\.name)), ["Chess", "Inside", "Pad Game"])
+
+        let silent = root.appending(path: "Silent.app").path(percentEncoded: false), all = MacGame.find(in: [root], added: [silent])
+        XCTAssertTrue(all.contains { $0.name == "Silent" }, "added by hand")
+        let chess = try XCTUnwrap(all.first { $0.name == "Chess" })
+        XCTAssertEqual([chess.kind, chess.version], ["Role-playing", "3.1"])
+        XCTAssertFalse(MacGame.find(in: [root], hidden: [chess.path]).contains(chess))
     }
 
     @MainActor

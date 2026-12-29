@@ -20,6 +20,11 @@ enum SampleData {
         ("Night Owl", "Play one full night in game"), ("Everything", "Unlock all other achievements"),
     ]
 
+    static let macGames = [
+        MacGame(path: "/sample/Paper Boats.app", name: "Paper Boats", version: "1.2", kind: "Puzzle", fromAppStore: true),
+        MacGame(path: "/sample/Quiet Hills.app", name: "Quiet Hills", version: "3.0", kind: "Adventure", fromAppStore: false),
+    ]
+
     static func games(now: Date = .now) -> [Game] {
         library.enumerated().map { index, item in
             Game(id: index + 8, name: item.0, minutes: item.1, lastPlayed: now.addingTimeInterval(-item.4 * 86400), icon: nil)

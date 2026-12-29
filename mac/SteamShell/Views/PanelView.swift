@@ -90,6 +90,7 @@ struct PanelView: View {
     @ViewBuilder private func picture(_ row: PanelRow) -> some View {
         switch row.kind {
         case .game(let game): Thumb(url: game.iconURL, seed: game.id)
+        case .mac(let game): AppIcon(path: game.path).frame(width: 32, height: 32)
         case .store(let hit): Thumb(url: hit.image, seed: hit.id)
         case .screen, .refresh: Image(systemName: "command").frame(width: 32, height: 32)
         }
