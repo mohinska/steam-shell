@@ -10,5 +10,5 @@ A quiet macOS app with a few details from old displays. [The mockup](https://cla
 - **Colour stays** in the covers of the cards, so that a game is found at a glance.
 - **The sidebar** has only the search and the sections; games are cards.
 - **Every action has a key,** and the key is written on its button.
-- **Motion** is short and answers a press; it is off with "reduce motion".
+- **Motion** answers every press, by mouse or by key: buttons give way and spring back, icons bounce, screens and cards fade and grow in. One spring for all (`Animation.bounce`), under half a second, nothing loops, and all of it is off with "reduce motion".
 - **Sizes and buttons** are in `Look.swift`.

@@ -35,6 +35,7 @@ struct LibraryView: View {
                     }
                     .padding(.horizontal, 20)
                     .padding(.bottom, 24)
+                    .springy(model.wishlist)
                 }
                 .onChange(of: model.gameId) { _, id in if let id { scroll.scrollTo(id) } }
                 .onChange(of: model.hitId) { _, id in if let id { scroll.scrollTo(id) } }
@@ -110,7 +111,7 @@ struct GameView: View {
                         }
                         Spacer(minLength: 0)
                         DotNumber(text: Format.hours(game.minutes), label: "Time played")
-                        MainButton(title: model.actionTitle, keys: "⌘↩") { model.mainAction() }
+                        MainButton(title: model.actionTitle, keys: "⌘↩", used: model.used) { model.mainAction() }
                     }
                     .padding(.horizontal, 4)
                     HStack(alignment: .top, spacing: Look.gap) {
@@ -223,6 +224,8 @@ struct AchievementsView: View {
                         }
                     }
                     .card(padding: 16)
+                    .springy(model.filter)
+                    .springy(model.achievementId)
                 }
                 .padding(.horizontal, 24)
                 .padding(.bottom, 24)

@@ -12,23 +12,27 @@ struct RootView: View {
                 NavigationSplitView {
                     Sidebar(model: model).navigationSplitViewColumnWidth(min: 190, ideal: 230, max: 300)
                 } detail: {
-                    screen.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                    ZStack {
+                        screen.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                            .transition(.opacity.combined(with: .scale(scale: calm ? 1 : 0.985)))
+                    }
+                    .animation(calm ? nil : .easeOut(duration: 0.18), value: model.screen)
                 }
             }
         }
         .overlay {
-            if model.panelOpen { PanelView(model: model).transition(.opacity.combined(with: .scale(scale: calm ? 1 : 0.98))) }
+            if model.panelOpen { PanelView(model: model).transition(.opacity.combined(with: .scale(scale: calm ? 1 : 0.95, anchor: .top))) }
         }
         .overlay {
-            if model.closeUp, let item = model.achievement { CloseUpView(model: model, item: item).transition(.opacity) }
+            if model.closeUp, let item = model.achievement { CloseUpView(model: model, item: item).transition(.opacity.combined(with: .scale(scale: calm ? 1 : 0.94))) }
         }
         .overlay {
-            if let photo = model.photo { PhotoView(model: model, index: photo).transition(.opacity) }
+            if let photo = model.photo { PhotoView(model: model, index: photo).transition(.opacity.combined(with: .scale(scale: calm ? 1 : 0.96))) }
         }
-        .animation(calm ? nil : .easeOut(duration: 0.12), value: model.photo == nil)
+        .animation(calm ? nil : .bounce, value: model.photo == nil)
         .sheet(isPresented: signingIn) { SignInView(model: model) }
-        .animation(calm ? nil : .easeOut(duration: 0.12), value: model.panelOpen)
-        .animation(calm ? nil : .easeOut(duration: 0.12), value: model.closeUp)
+        .animation(calm ? nil : .spring(duration: 0.22, bounce: 0.2), value: model.panelOpen)
+        .animation(calm ? nil : .bounce, value: model.closeUp)
     }
 
     private var signingIn: Binding<Bool> {
@@ -74,6 +78,8 @@ struct Sidebar: View {
                 .font(.system(size: 12))
                 .foregroundStyle(.secondary)
                 .lineLimit(3)
+                .contentTransition(.opacity)
+                .springy(model.status)
                 .padding(.horizontal, 10)
                 .padding(.vertical, 8)
         }
@@ -94,6 +100,7 @@ struct Sidebar: View {
             .background(on ? AnyShapeStyle(.quaternary) : AnyShapeStyle(.clear), in: .rect(cornerRadius: Look.small))
         }
         .buttonStyle(PressStyle())
+        .springy(on)
         .accessibilityAddTraits(on ? .isSelected : [])
     }
 }

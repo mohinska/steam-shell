@@ -27,6 +27,7 @@ struct DetailsCard: View {
             }
         }
         .card()
+        .springy(languagesOpen)
     }
 
     /// folded until asked for, some games have thirty
@@ -37,7 +38,8 @@ struct DetailsCard: View {
                     Text("Languages").fontWeight(.semibold)
                     Text("\(page.languages.count)").foregroundStyle(.secondary).monospacedDigit()
                     Spacer(minLength: 4)
-                    Image(systemName: languagesOpen ? "chevron.up" : "chevron.down").font(.system(size: 11, weight: .semibold)).foregroundStyle(.secondary)
+                    Image(systemName: "chevron.down").font(.system(size: 11, weight: .semibold)).foregroundStyle(.secondary)
+                        .rotationEffect(.degrees(languagesOpen ? 180 : 0))
                 }
                 .frame(height: 28)
             }
@@ -53,6 +55,7 @@ struct DetailsCard: View {
                         }
                     }
                 }
+                .transition(.opacity)
             }
         }
     }
@@ -111,8 +114,10 @@ struct DLCCard: View {
                     .frame(height: 44)
                 }
                 .buttonStyle(PressStyle())
+                .transition(.opacity)
             }
         }
         .card()
+        .springy(all)
     }
 }

@@ -2,7 +2,6 @@ import SwiftUI
 
 struct AccountView: View {
     @Bindable var model: AppModel
-    @Environment(\.colorScheme) private var scheme
     /// of every button and menu here
     private static let wide: CGFloat = 170
 
@@ -19,7 +18,7 @@ struct AccountView: View {
                 .frame(width: 280)
 
                 VStack(spacing: 0) {
-                    line("Dark theme") { toggle("Dark theme", Binding(get: { scheme == .dark }, set: { model.use(dark: $0) })) }
+                    line("Theme") { ThemeSwitch(chosen: $model.theme, width: Self.wide) }
                     line("Hide Steam when a game starts") { toggle("Hide Steam when a game starts", $model.quietSteam) }
                     line("Open at login") { toggle("Open at login", $model.atLogin) }
                     line("Global shortcut") {

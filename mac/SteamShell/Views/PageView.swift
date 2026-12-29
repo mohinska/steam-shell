@@ -24,7 +24,7 @@ struct PageView: View {
                             SmallButton(title: model.wishes(hit.id) ? "In wishlist" : "Add to wishlist", keys: "W",
                                         icon: model.wishes(hit.id) ? "heart.fill" : "heart") { model.toggleWish(hit) }
                         }
-                        MainButton(title: model.actionTitle, keys: "⌘↩") { model.mainAction() }
+                        MainButton(title: model.actionTitle, keys: "⌘↩", used: model.used) { model.mainAction() }
                     }
                     .padding(.horizontal, 4)
                     if let page {
@@ -96,6 +96,7 @@ struct PhotoView: View {
                     AsyncImage(url: photos[index].small) { $0.resizable().aspectRatio(contentMode: .fit) } placeholder: { ProgressView() }
                 }
                 .id(index)
+                .transition(.opacity)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .padding(.top, 40)
                 .padding(.bottom, 70)
@@ -111,6 +112,7 @@ struct PhotoView: View {
                 .padding(.bottom, 20)
             }
         }
+        .springy(index)
         .environment(\.colorScheme, .dark)
         .foregroundStyle(.white)
         .accessibilityAddTraits(.isModal)

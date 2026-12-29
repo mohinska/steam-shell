@@ -11,11 +11,16 @@ enum CardGroup: Hashable { case games, wishes, achievements }
 enum AchievementFilter: String, CaseIterable { case all = "All", unlocked = "Unlocked", left = "Left" }
 
 enum Theme: String, CaseIterable, Identifiable {
-    case system = "System", light = "Light", dark = "Dark"
+    case light = "Light", system = "System", dark = "Dark"
     var id: String { rawValue }
 
-    /// The switch has two positions. The one that macOS has now means to follow macOS again.
-    static func choice(dark: Bool, systemDark: Bool) -> Theme { dark == systemDark ? .system : dark ? .dark : .light }
+    var symbol: String {
+        switch self {
+        case .light: "sun.max.fill"
+        case .system: "circle.lefthalf.filled"
+        case .dark: "moon.fill"
+        }
+    }
 }
 
 /// One line of the panel that opens with ⌘K.
@@ -87,6 +92,8 @@ final class AppModel {
     private(set) var sample = false
     private(set) var busy = false
     private(set) var status = ""
+    /// how many times Steam was asked for something, so that the button can answer the key too
+    private(set) var used = 0
     private(set) var problem: String?
     /// Steam refuses the achievements, because the profile is private
     private(set) var achievementsHidden = false
@@ -893,6 +900,7 @@ final class AppModel {
 
     private func ask(_ request: SteamClient.Request, saying text: String) {
         status = text
+        used += 1
         if sample { return }
         Task {
             if await !SteamClient.ask(request, quietly: quietSteam) { status = "Steam is not installed on this Mac" }
@@ -900,11 +908,6 @@ final class AppModel {
     }
 
     // MARK: small things
-
-    func use(dark: Bool) {
-        // the setting of macOS itself, also while the app has a theme of its own
-        theme = Theme.choice(dark: dark, systemDark: settings.string(forKey: "AppleInterfaceStyle") == "Dark")
-    }
 
     private func applyTheme() {
         NSApplication.shared.appearance = switch theme {

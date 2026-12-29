@@ -22,6 +22,30 @@ extension View {
     }
 }
 
+private struct Springy<Value: Equatable>: ViewModifier {
+    let value: Value
+    @Environment(\.accessibilityReduceMotion) private var calm
+    func body(content: Content) -> some View { content.animation(calm ? nil : .bounce, value: value) }
+}
+
+/// A short press that answers a key, as if the button was clicked.
+private struct Tap: ViewModifier {
+    let count: Int
+    @Environment(\.accessibilityReduceMotion) private var calm
+
+    func body(content: Content) -> some View {
+        content.phaseAnimator([1.0, 0.93], trigger: count) { view, scale in
+            view.scaleEffect(calm ? 1 : scale)
+        } animation: { _ in .spring(duration: 0.18, bounce: 0.4) }
+    }
+}
+
+extension View {
+    /// What depends on the value moves with the spring of the app; nothing moves with "reduce motion".
+    func springy<Value: Equatable>(_ value: Value) -> some View { modifier(Springy(value: value)) }
+    func tapped(_ count: Int) -> some View { modifier(Tap(count: count)) }
+}
+
 /// Gives way when pressed.
 struct PressStyle: ButtonStyle {
     @Environment(\.accessibilityReduceMotion) private var calm
@@ -29,7 +53,7 @@ struct PressStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .contentShape(.rect)
-            .scaleEffect(configuration.isPressed && !calm ? 0.97 : 1)
+            .scaleEffect(configuration.isPressed && !calm ? 0.95 : 1)
             .opacity(configuration.isPressed ? 0.8 : 1)
             .animation(.bounce, value: configuration.isPressed)
     }
@@ -45,6 +69,8 @@ struct Keys: View {
 struct MainButton: View {
     let title: String
     let keys: String
+    /// grows with every use, by mouse or by key
+    var used = 0
     let action: () -> Void
 
     var body: some View {
@@ -59,6 +85,7 @@ struct MainButton: View {
             .background(Color.accentColor, in: .rect(cornerRadius: 10))
         }
         .buttonStyle(PressStyle())
+        .tapped(used)
     }
 }
 
@@ -75,7 +102,7 @@ struct SmallButton: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: 8) {
-                if let icon { Image(systemName: icon) }
+                if let icon { Image(systemName: icon).contentTransition(.symbolEffect(.replace)).symbolEffect(.bounce, value: icon) }
                 Text(title).font(.system(size: 13, weight: .semibold))
                 if let keys { Keys(keys) }
             }
@@ -85,6 +112,8 @@ struct SmallButton: View {
             .background(on ? AnyShapeStyle(Color.accentColor) : AnyShapeStyle(.quaternary), in: .rect(cornerRadius: Look.small))
         }
         .buttonStyle(PressStyle())
+        .springy(on)
+        .springy(title)
         .accessibilityAddTraits(on ? .isSelected : [])
     }
 }
@@ -137,5 +166,39 @@ struct ChoiceButton<Value: Hashable>: View {
         .menuIndicator(.hidden)
         .buttonStyle(PressStyle())
         .accessibilityLabel(title)
+    }
+}
+
+/// Light, as macOS, dark: one switch with three places, the plate slides to the chosen one.
+struct ThemeSwitch: View {
+    @Binding var chosen: Theme
+    let width: CGFloat
+    @Namespace private var plate
+
+    var body: some View {
+        HStack(spacing: 0) {
+            ForEach(Theme.allCases) { theme in
+                let on = theme == chosen
+                Button { chosen = theme } label: {
+                    Image(systemName: theme.symbol)
+                        .symbolEffect(.bounce, value: on)
+                        .font(.system(size: 13, weight: .medium))
+                        .foregroundStyle(on ? AnyShapeStyle(.white) : AnyShapeStyle(.secondary))
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .background {
+                            if on { RoundedRectangle(cornerRadius: Look.small - 2).fill(Color.accentColor).matchedGeometryEffect(id: "plate", in: plate) }
+                        }
+                        .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .help(theme.rawValue)
+                .accessibilityLabel(theme.rawValue)
+                .accessibilityAddTraits(on ? .isSelected : [])
+            }
+        }
+        .padding(2)
+        .frame(width: width, height: 30)
+        .background(.quaternary, in: .rect(cornerRadius: Look.small))
+        .springy(chosen)
     }
 }

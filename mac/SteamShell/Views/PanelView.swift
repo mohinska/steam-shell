@@ -4,6 +4,7 @@ import SwiftUI
 struct PanelView: View {
     @Bindable var model: AppModel
     @FocusState private var typing: Bool
+    @Environment(\.accessibilityReduceMotion) private var calm
 
     var body: some View {
         ZStack(alignment: .top) {
@@ -20,7 +21,7 @@ struct PanelView: View {
                 .padding(.horizontal, 20)
                 .frame(height: 62)
                 Divider()
-                results.padding(10)
+                results.padding(10).animation(calm ? nil : .easeOut(duration: 0.1), value: model.highlighted)
                 Divider()
                 HStack(spacing: 20) {
                     Text("↑↓ move")

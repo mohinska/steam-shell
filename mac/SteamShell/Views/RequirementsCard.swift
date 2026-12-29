@@ -31,6 +31,7 @@ struct RequirementsCard: View {
                 }
             }
             .card()
+            .springy(chosen)
         }
     }
 
