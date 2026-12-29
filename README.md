@@ -46,7 +46,7 @@ On the first start the app asks for a free [Steam Web API key](https://steamcomm
 | `W` | add to the wishlist or remove; `⌥↩` in the panel |
 | `⌘1` `⌘2` `⌘3` | library, discover, account |
 | `⌘R` | sync with Steam; in Discover other games |
-| `Esc` | back |
+| `Esc` or a swipe to the right | back |
 | `⌃⌥S` | show or hide the app from anywhere (can be changed) |
 
 Hold `⌘` to see the keys on the buttons. They work in every keyboard layout.

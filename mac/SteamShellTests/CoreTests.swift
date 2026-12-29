@@ -342,6 +342,21 @@ final class CoreTests: XCTestCase {
         XCTAssertEqual(Discover.ids(in: "Sorry", without: 7), [])
     }
 
+    func testSwipeLeadsBack() {
+        func swipe(_ steps: [(CGFloat, CGFloat)], allowed: Bool = true) -> Int {
+            var swipe = Swipe()
+            var count = swipe.isBack(.began, right: 0, down: 0, allowed: allowed) ? 1 : 0
+            for step in steps where swipe.isBack(.moved, right: step.0, down: step.1) { count += 1 }
+            return count
+        }
+        XCTAssertEqual(swipe(Array(repeating: (20, 1), count: 30)), 1, "once for a touch")
+        XCTAssertEqual(swipe(Array(repeating: (-20, 1), count: 30)), 0, "to the left")
+        XCTAssertEqual(swipe(Array(repeating: (10, 20), count: 30)), 0, "scrolling down a little aslant")
+        XCTAssertEqual(swipe(Array(repeating: (0, 20), count: 5) + Array(repeating: (40, 0), count: 20)), 0, "scrolled first")
+        XCTAssertEqual(swipe([(30, 0), (20, 0)]), 0, "too short")
+        XCTAssertEqual(swipe(Array(repeating: (20, 1), count: 30), allowed: false), 0)
+    }
+
     func testEveryLookAtDiscoverBringsOtherGames() {
         var deck = Discover.Deck(pool: (1...50).map { Discover.Match(id: $0, because: []) })
         XCTAssertEqual(deck.deal(20, without: [1])?.map(\.id), Array(2...21))

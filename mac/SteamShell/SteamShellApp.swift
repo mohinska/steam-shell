@@ -19,6 +19,8 @@ struct SteamShellApp: App {
 final class AppDelegate: NSObject, NSApplicationDelegate {
     let model = AppModel()
     private var keys: Any?
+    private var touches: Any?
+    private var swipe = Swipe()
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         // the tests of the logic run inside the app and need none of this
@@ -33,6 +35,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             guard let self, let shortcut = Shortcut.of(self.press(event)) else { return event }
             return self.model.handle(shortcut) ? nil : event
         }
+        touches = NSEvent.addLocalMonitorForEvents(matching: .scrollWheel) { [weak self] event in
+            if let self, self.leadsBack(event) { _ = self.model.handle(.back) }
+            return event
+        }
     }
 
     func applicationDidBecomeActive(_ notification: Notification) { model.becameActive() }
@@ -42,6 +48,33 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     // the global shortcut has to work with the window closed
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
+
+    private func leadsBack(_ event: NSEvent) -> Bool {
+        let phase: Swipe.Phase
+        if event.phase.contains(.began) {
+            phase = .began
+        } else if event.phase.contains(.changed) {
+            phase = .moved
+        } else if event.phase.contains(.ended) || event.phase.contains(.cancelled) {
+            phase = .ended
+        } else {
+            return false // a mouse wheel, or the page gliding on after the fingers left
+        }
+        let way: CGFloat = event.isDirectionInvertedFromDevice ? 1 : -1 // "natural" scrolling on or off
+        let allowed = phase == .began && !model.signingIn && !scrollsSideways(event)
+        return swipe.isBack(phase, right: event.scrollingDeltaX * way, down: event.scrollingDeltaY * way, allowed: allowed)
+    }
+
+    /// The pointer is over a row, such as the photos, that can still go back to its beginning.
+    private func scrollsSideways(_ event: NSEvent) -> Bool {
+        var view = event.window?.contentView?.hitTest(event.locationInWindow)
+        while let current = view {
+            if let scroll = current as? NSScrollView, let content = scroll.documentView,
+               content.frame.width > scroll.contentView.bounds.width + 1, scroll.contentView.bounds.minX > 1 { return true }
+            view = current.superview
+        }
+        return false
+    }
 
     private func press(_ event: NSEvent) -> Shortcut.Press {
         let flags = event.modifierFlags

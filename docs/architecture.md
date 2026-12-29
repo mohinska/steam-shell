@@ -15,6 +15,7 @@ mac/SteamShellTests      tests of the logic, with recorded answers; never the ne
 - **In front of Steam, not instead of it.** Only Steam can download, run and sell games, so the app asks it to with `steam://` links.
 - **The saved copy first.** The library, achievements and profile are read from disk, then replaced when Steam answers.
 - **Few requests.** The counts in the list need one request per game, and only for games played since the last sync, four at a time. Pictures and shares of achievements are loaded when a game is opened.
+- **A swipe is Esc.** Two fingers to the right do what `Esc` does (`Swipe.swift`), except over photos that can still scroll back.
 - **Keys by place, not by letter.** `Shortcut.swift` looks at key codes, so `J` works in the Ukrainian layout.
 - **No sandbox.** The app reads Steam's files in `~/Library/Application Support/Steam` to know the account and what is installed. It never writes there.
 - **No store screen.** `⌘K` and Discover lead to the pages of the store, and the wishlist is in the library.
