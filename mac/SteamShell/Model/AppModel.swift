@@ -68,6 +68,10 @@ final class AppModel {
     private(set) var macGames: [MacGame] = []
     private(set) var macId: String?
     var macGame: MacGame? { macGames.first { $0.id == macId } }
+    /// what the App Store says about them, by path
+    private(set) var macPages: [String: AppStorePage] = [:]
+    private var askedApple: Set<String> = []
+    private var macTask: Task<Void, Never>?
 
     var filter = AchievementFilter.all { didSet { achievementId = shownAchievements.first?.id } }
     private(set) var achievementId: String?
@@ -270,6 +274,7 @@ final class AppModel {
         profile = cache.read(Profile.self, "profile")
         achievements = cache.read([Int: AchievementSet].self, "achievements") ?? [:]
         wishlist = cache.read([StoreHit].self, "wishlist") ?? []
+        macPages = cache.read([String: AppStorePage].self, "appstore") ?? [:]
         pages = cache.read([Int: StorePage].self, "pages") ?? [:]
         covers = cache.read([Int: URL].self, "covers") ?? [:]
         installed = SteamClient.installed()
@@ -486,7 +491,23 @@ final class AppModel {
         macId = id
         group = .mac
         cameFrom = []
+        photo = nil
         screen = .mac
+        loadMacPage()
+    }
+
+    /// Asks Apple once for each start of the app, and only about games that came from the App Store.
+    private func loadMacPage() {
+        guard !sample, let game = macGame, game.fromAppStore, !askedApple.contains(game.id) else { return }
+        guard game.appStoreId != nil || !game.bundle.isEmpty else { return }
+        macTask?.cancel()
+        macTask = Task {
+            try? await Task.sleep(for: .milliseconds(150))
+            guard !Task.isCancelled, let answer = try? await AppStoreAPI(region: region).page(game) else { return }
+            askedApple.insert(game.id)
+            macPages[game.id] = answer
+            cache?.write(macPages, "appstore")
+        }
     }
 
     func showInFinder(_ game: MacGame) { if !sample { MacApps.showInFinder(game) } }
@@ -670,7 +691,13 @@ final class AppModel {
 
     func closeAchievement() { closeUp = false }
 
-    var photos: [StorePage.Photo] { screen == .page ? hitId.flatMap { pages[$0]?.photos } ?? [] : [] }
+    var photos: [StorePage.Photo] {
+        switch screen {
+        case .page: hitId.flatMap { pages[$0]?.photos } ?? []
+        case .mac: macId.flatMap { macPages[$0]?.photos } ?? []
+        default: []
+        }
+    }
     func open(photo index: Int) { if photos.indices.contains(index) { photo = index } }
     func closePhoto() { photo = nil }
 
@@ -722,7 +749,7 @@ final class AppModel {
         } else if screen == .page {
             if let id = next(storeCards.map(\.id), from: hitId) { hitId = id; showHit() }
         } else if screen == .mac {
-            if let id = next(macGames.map(\.id), from: macId) { macId = id }
+            if let id = next(macGames.map(\.id), from: macId) { macId = id; loadMacPage() }
         } else if screen != .account {
             if let id = next(games.map(\.id), from: gameId) { gameId = id; showGame() }
         }
@@ -813,8 +840,8 @@ final class AppModel {
                 }
             case .game: openAchievements()
             case .achievements: if let achievementId { open(achievement: achievementId) }
-            case .page: if photo == nil { open(photo: 0) }
-            case .mac, .account: return false
+            case .page, .mac: if photo == nil { open(photo: 0) }
+            case .account: return false
             }
         case .achievements:
             guard group == .games, screen == .library || screen == .game else { return false }

@@ -21,8 +21,8 @@ enum SampleData {
     ]
 
     static let macGames = [
-        MacGame(path: "/sample/Paper Boats.app", name: "Paper Boats", version: "1.2", kind: "Puzzle", fromAppStore: true),
-        MacGame(path: "/sample/Quiet Hills.app", name: "Quiet Hills", version: "3.0", kind: "Adventure", fromAppStore: false),
+        MacGame(path: "/sample/Paper Boats.app", name: "Paper Boats", bundle: "sample.boats", version: "1.2", kind: "Puzzle", fromAppStore: true),
+        MacGame(path: "/sample/Quiet Hills.app", name: "Quiet Hills", bundle: "sample.hills", version: "3.0", kind: "Adventure", fromAppStore: false),
     ]
 
     static func games(now: Date = .now) -> [Game] {

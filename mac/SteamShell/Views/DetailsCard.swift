@@ -4,7 +4,6 @@ import SwiftUI
 struct DetailsCard: View {
     let page: StorePage
     let gameId: Int
-    @State private var languagesOpen = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -16,7 +15,7 @@ struct DetailsCard: View {
             fact("Released", [page.released])
             fact("Ways to play", page.modes)
             fact("Controller", [page.controller])
-            if !page.languages.isEmpty { languages }
+            if !page.languages.isEmpty { LanguageList(languages: page.languages) }
             Divider()
             VStack(alignment: .leading, spacing: 2) {
                 ForEach(page.links, id: \.self) { link($0.name, $0.url) }
@@ -27,37 +26,6 @@ struct DetailsCard: View {
             }
         }
         .card()
-        .springy(languagesOpen)
-    }
-
-    /// folded until asked for, some games have thirty
-    private var languages: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Button { languagesOpen.toggle() } label: {
-                HStack(spacing: 6) {
-                    Text("Languages").fontWeight(.semibold)
-                    Text("\(page.languages.count)").foregroundStyle(.secondary).monospacedDigit()
-                    Spacer(minLength: 4)
-                    Image(systemName: "chevron.down").font(.system(size: 11, weight: .semibold)).foregroundStyle(.secondary)
-                        .rotationEffect(.degrees(languagesOpen ? 180 : 0))
-                }
-                .frame(height: 28)
-            }
-            .buttonStyle(PressStyle())
-            .accessibilityLabel(languagesOpen ? "Hide languages" : "Show \(page.languages.count) languages")
-            if languagesOpen {
-                ForEach(page.languages, id: \.self) { language in
-                    HStack(spacing: 6) {
-                        Text(language.name)
-                        Spacer(minLength: 4)
-                        if language.voiced {
-                            Image(systemName: "speaker.wave.2.fill").font(.system(size: 11)).foregroundStyle(.secondary).help("Voiced").accessibilityLabel("Voiced")
-                        }
-                    }
-                }
-                .transition(.opacity)
-            }
-        }
     }
 
     @ViewBuilder private func fact(_ name: String, _ values: [String]) -> some View {
@@ -119,5 +87,41 @@ struct DLCCard: View {
         }
         .card()
         .springy(all)
+    }
+}
+
+/// Folded until asked for, some games have thirty.
+struct LanguageList: View {
+    let languages: [Language]
+    @State private var open = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Button { open.toggle() } label: {
+                HStack(spacing: 6) {
+                    Text("Languages").fontWeight(.semibold)
+                    Text("\(languages.count)").foregroundStyle(.secondary).monospacedDigit()
+                    Spacer(minLength: 4)
+                    Image(systemName: "chevron.down").font(.system(size: 11, weight: .semibold)).foregroundStyle(.secondary)
+                        .rotationEffect(.degrees(open ? 180 : 0))
+                }
+                .frame(height: 28)
+            }
+            .buttonStyle(PressStyle())
+            .accessibilityLabel(open ? "Hide languages" : "Show \(languages.count) languages")
+            if open {
+                ForEach(languages, id: \.self) { language in
+                    HStack(spacing: 6) {
+                        Text(language.name)
+                        Spacer(minLength: 4)
+                        if language.voiced {
+                            Image(systemName: "speaker.wave.2.fill").font(.system(size: 11)).foregroundStyle(.secondary).help("Voiced").accessibilityLabel("Voiced")
+                        }
+                    }
+                }
+                .transition(.opacity)
+            }
+        }
+        .springy(open)
     }
 }

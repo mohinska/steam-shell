@@ -4,6 +4,9 @@ import Foundation
 struct MacGame: Identifiable, Hashable, Sendable {
     let path: String
     let name: String
+    let bundle: String
+    /// its number in the App Store, known for games of iPhone and iPad
+    var appStoreId: Int?
     let version: String
     /// "Role-playing", "Puzzle"; empty when the app does not say
     let kind: String
@@ -20,7 +23,7 @@ struct MacGame: Identifiable, Hashable, Sendable {
             let category = info["LSApplicationCategoryType"] as? String ?? ""
             guard added || (category.hasSuffix("games") && !id.hasPrefix("com.valvesoftware.") && !id.hasPrefix("com.mohinska.steamshell")) else { return nil }
             let receipt = app.appending(path: "Contents/_MASReceipt/receipt").path(percentEncoded: false)
-            return MacGame(path: plain(app), name: title(app, info),
+            return MacGame(path: plain(app), name: title(app, info), bundle: id,
                            version: info["CFBundleShortVersionString"] as? String ?? "", kind: kind(category),
                            fromAppStore: FileManager.default.fileExists(atPath: receipt))
         }
@@ -30,6 +33,7 @@ struct MacGame: Identifiable, Hashable, Sendable {
         let genres = [note["genre"] as? String ?? ""] + ((note["subgenres"] as? [[String: Any]])?.compactMap { $0["genre"] as? String } ?? [])
         guard added || genres.contains("Games") || note["genreId"] as? Int == 6014 else { return nil }
         return MacGame(path: plain(app), name: note["itemName"] as? String ?? title(app, [:]),
+                       bundle: note["softwareVersionBundleId"] as? String ?? "", appStoreId: note["itemId"] as? Int,
                        version: note["bundleShortVersionString"] as? String ?? "", kind: genres.first { !$0.isEmpty && $0 != "Games" } ?? "",
                        fromAppStore: true)
     }

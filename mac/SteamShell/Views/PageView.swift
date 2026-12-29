@@ -64,23 +64,32 @@ struct PageView: View {
     private func about(_ page: StorePage) -> some View {
         VStack(alignment: .leading, spacing: 20) {
             Text(page.about).font(.system(size: 16)).lineSpacing(4).textSelection(.enabled)
-            if !page.photos.isEmpty {
-                ScrollView(.horizontal) {
-                    LazyHStack(spacing: 12) {
-                        ForEach(Array(page.photos.enumerated()), id: \.element) { index, photo in
-                            Button { model.open(photo: index) } label: { AsyncImage(url: photo.small) { $0.resizable().aspectRatio(contentMode: .fill) } placeholder: { Look.card }
-                                .frame(width: 284, height: 160)
-                                .clipShape(.rect(cornerRadius: Look.small))
-                            }
-                            .buttonStyle(PressStyle())
-                            .accessibilityLabel("Photo \(index + 1) of \(page.photos.count)")
-                        }
-                    }
-                }
-                .scrollIndicators(.never)
-            }
+            if !page.photos.isEmpty { PhotoStrip(model: model, photos: page.photos) }
         }
         .card()
+    }
+}
+
+/// Small photos in a row; a click shows one over the whole window.
+struct PhotoStrip: View {
+    let model: AppModel
+    let photos: [StorePage.Photo]
+
+    var body: some View {
+        ScrollView(.horizontal) {
+            LazyHStack(spacing: 12) {
+                ForEach(Array(photos.enumerated()), id: \.element) { index, photo in
+                    Button { model.open(photo: index) } label: {
+                        AsyncImage(url: photo.small) { $0.resizable().aspectRatio(contentMode: .fill) } placeholder: { Look.card }
+                            .frame(width: 284, height: 160)
+                            .clipShape(.rect(cornerRadius: Look.small))
+                    }
+                    .buttonStyle(PressStyle())
+                    .accessibilityLabel("Photo \(index + 1) of \(photos.count)")
+                }
+            }
+        }
+        .scrollIndicators(.never)
     }
 }
 

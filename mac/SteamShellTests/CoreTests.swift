@@ -317,6 +317,21 @@ final class CoreTests: XCTestCase {
         XCTAssertEqual(model.screen, .library)
     }
 
+    func testWhatTheAppStoreSays() throws {
+        let page = try XCTUnwrap(AppStoreAPI.read(data("""
+        {"resultCount":1,"results":[{"trackName":"Farm","description":"Grow","artistName":"Us","genres":["Games","Simulation"],"averageUserRating":4.77,
+          "userRatingCount":785,"releaseDate":"2018-10-24T07:00:00Z","fileSizeBytes":"463694848","languageCodesISO2A":["EN","UK"],
+          "ipadScreenshotUrls":[],"screenshotUrls":["https://x.mzstatic.com/a/b.png/392x696bb.jpg"],"trackViewUrl":"https://apps.apple.com/app/id1",
+          "sellerUrl":"https://farm.example/"}]}
+        """)))
+        XCTAssertEqual(page.genres, ["Simulation"])
+        XCTAssertEqual(page.languages, ["English", "Ukrainian"])
+        XCTAssertEqual(Format.size(page.size), "463 MB")
+        XCTAssertEqual(page.photos.first?.full.lastPathComponent, "2000x2000bb.jpg")
+        XCTAssertEqual(page.released, Date(timeIntervalSince1970: 1_540_364_400))
+        XCTAssertNil(try AppStoreAPI.read(data(#"{"resultCount":0,"results":[]}"#)))
+    }
+
     func testGamesAmongTheApps() throws {
         let root = URL.temporaryDirectory.appending(path: "My Apps \(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: root) }
@@ -330,9 +345,10 @@ final class CoreTests: XCTestCase {
         try app("Steam.app", ["CFBundleIdentifier": "com.valvesoftware.steam", "LSApplicationCategoryType": "public.app-category.games"])
         try app("Notes.app", ["CFBundleName": "Notes", "LSApplicationCategoryType": "public.app-category.productivity"])
         try app("Silent.app", ["CFBundleName": "Silent"])
-        try app("Pad.app", ["itemName": "Pad Game", "genre": "Games", "genreId": 6014], file: "Wrapper/iTunesMetadata.plist")
+        try app("Pad.app", ["itemName": "Pad Game", "genre": "Games", "genreId": 6014, "itemId": 77], file: "Wrapper/iTunesMetadata.plist")
         XCTAssertEqual(Set(MacGame.find(in: [root]).map(\.name)), ["Chess", "Inside", "Pad Game"])
 
+        XCTAssertEqual(MacGame.find(in: [root]).first { $0.name == "Pad Game" }?.appStoreId, 77)
         let silent = root.appending(path: "Silent.app").path(percentEncoded: false), all = MacGame.find(in: [root], added: [silent])
         XCTAssertTrue(all.contains { $0.name == "Silent" }, "added by hand")
         let chess = try XCTUnwrap(all.first { $0.name == "Chess" })

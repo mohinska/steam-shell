@@ -88,7 +88,7 @@ struct GameLink: Codable, Hashable, Sendable {
 
     private static let known = ["youtube.com": "YouTube", "youtu.be": "YouTube", "facebook.com": "Facebook", "twitter.com": "X", "x.com": "X",
                                 "twitch.tv": "Twitch", "discord.gg": "Discord", "discord.com": "Discord", "reddit.com": "Reddit",
-                                "instagram.com": "Instagram", "tiktok.com": "TikTok", "bsky.app": "Bluesky", "t.me": "Telegram", "vk.com": "VK"]
+                                "instagram.com": "Instagram", "tiktok.com": "TikTok", "bsky.app": "Bluesky", "t.me": "Telegram", "vk.com": "VK", "weibo.com": "Weibo"]
 
     /// nil for anything that is not a web address
     init?(_ address: String, name: String? = nil) {

@@ -43,6 +43,10 @@ enum Format {
         date.formatted(.dateTime.day().month(.abbreviated).year().locale(Locale(identifier: "en_GB")))
     }
 
+    static func size(_ bytes: Int) -> String {
+        bytes >= 1_000_000_000 ? String(format: "%.1f GB", Double(bytes) / 1_000_000_000) : "\(max(bytes / 1_000_000, 1)) MB"
+    }
+
     static func moment(_ date: Date) -> String {
         date.formatted(.dateTime.day().month(.wide).year().hour().minute().locale(Locale(identifier: "en_GB")))
     }
