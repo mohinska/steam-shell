@@ -166,6 +166,7 @@ struct GameView: View {
                         .frame(maxWidth: 640)
                         if let page = model.pages[game.id] { DetailsCard(page: page, gameId: game.id).id(game.id).frame(width: 250) }
                     }
+                    SimilarCard(model: model, gameId: game.id).id(game.id).frame(maxWidth: 640 + Look.gap + 250)
                 }
                 .padding(.horizontal, 24)
                 .padding(.bottom, 24)

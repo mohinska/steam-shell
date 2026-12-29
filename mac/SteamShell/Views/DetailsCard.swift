@@ -71,7 +71,7 @@ struct DLCCard: View {
             .padding(.bottom, 8)
             ForEach(all ? page.dlc : Array(page.dlc.prefix(5))) { item in
                 Divider()
-                Button { model.open(dlc: item) } label: {
+                Button { model.open(from: item) } label: {
                     HStack(spacing: 14) {
                         Text(item.name).fontWeight(.semibold).lineLimit(1)
                         Spacer(minLength: 8)

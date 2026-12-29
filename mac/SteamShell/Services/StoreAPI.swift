@@ -16,10 +16,11 @@ struct StoreAPI: Sendable {
     }
 
     /// The page "Similar items" of a game. It is meant for people, so only the numbers of the games are read from it.
+    /// The first 18 are the similar ones; new releases and top sellers follow.
     func similar(_ id: Int) async throws -> [Int] {
         var url = URL(string: "https://store.steampowered.com/recommended/morelike/app/\(id)/")!
         url.append(queryItems: [URLQueryItem(name: "l", value: "english"), URLQueryItem(name: "cc", value: region)])
-        return Discover.ids(in: String(decoding: try await Web.data(url), as: UTF8.self), without: id)
+        return Array(Discover.ids(in: String(decoding: try await Web.data(url), as: UTF8.self), without: id).prefix(18))
     }
 
     private func get(_ path: String, _ query: [String: String]) async throws -> Data {

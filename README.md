@@ -14,7 +14,7 @@ A native macOS app that stands in front of Steam: the library opens at once from
 - **Library** as cards, last played first, with hours and achievements of every game
 - **Games without Steam** that are on this Mac, from the App Store or anywhere else, start from here too; those of the App Store have their description, photos and rating
 - **Wishlist** below them, the biggest discounts first; `W` adds and removes a game
-- **Discover:** games like those in the wishlist; what is like several of them comes first
+- **Discover:** games like those in the wishlist; what is like several of them comes first; the page of a game shows similar ones too
 - **Achievements:** what was unlocked and when, and what is left, the most common first; each one up close, with how rare it is
 - **One panel for everything:** `⌘K` searches the library and the store together
 - **About a game:** the systems it runs on and their requirements, who made it, ways to play, controller, languages, DLC, its site and channels
@@ -45,7 +45,7 @@ On the first start the app asks for a free [Steam Web API key](https://steamcomm
 | `A` | achievements |
 | `W` | add to the wishlist or remove; `⌥↩` in the panel |
 | `⌘1` `⌘2` `⌘3` | library, discover, account |
-| `⌘R` | sync with Steam |
+| `⌘R` | sync with Steam; in Discover other games |
 | `Esc` | back |
 | `⌃⌥S` | show or hide the app from anywhere (can be changed) |
 

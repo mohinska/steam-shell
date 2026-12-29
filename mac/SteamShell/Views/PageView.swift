@@ -36,6 +36,7 @@ struct PageView: View {
                             }
                             DetailsCard(page: page, gameId: page.id).id(page.id).frame(width: 250)
                         }
+                        SimilarCard(model: model, gameId: page.id).id(page.id)
                     } else {
                         if let problem = model.storeProblem {
                             Text(problem).foregroundStyle(.secondary).card()

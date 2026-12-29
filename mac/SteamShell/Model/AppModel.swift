@@ -87,6 +87,8 @@ final class AppModel {
     private(set) var signingIn = false
     private(set) var signInProblem: String?
     private(set) var pages: [Int: StorePage] = [:]
+    /// games like the one of the key; empty when there are none or Steam did not answer
+    private(set) var similar: [Int: [StoreHit]] = [:]
     private(set) var storeProblem: String?
     /// which photo of the page is shown over the whole window
     private(set) var photo: Int?
@@ -126,6 +128,7 @@ final class AppModel {
     private(set) var discoverProblem: String?
     var shownDiscoveries: [Discover.Found] { onlyMac ? discovered.filter(\.hit.mac) : discovered }
     /// what the last search went by, and when it was
+    private var deck = Discover.Deck()
     private var discoveredFor: [Int] = []
     private var discoveredAt: Date = .distantPast
     /// what is chosen is a game of the store
@@ -286,6 +289,7 @@ final class AppModel {
         if sample {
             (sample, games, achievements, hits, wishlist, pages, hitId, gameId) = (false, [], [:], [], [], [:], nil, nil)
             discovered = []
+            similar = [:]
         }
         connected = true
         api = SteamAPI(key: key, steamId: account)
@@ -294,7 +298,7 @@ final class AppModel {
         profile = cache.read(Profile.self, "profile")
         achievements = cache.read([Int: AchievementSet].self, "achievements") ?? [:]
         wishlist = cache.read([StoreHit].self, "wishlist") ?? []
-        if let saved = cache.read(SavedDiscoveries.self, "discover") { (discovered, discoveredFor, discoveredAt) = (saved.found, saved.seeds, saved.date) }
+        if let saved = cache.read(SavedDiscoveries.self, "discoveries") { (discovered, deck, discoveredFor, discoveredAt) = (saved.found, saved.deck, saved.seeds, saved.date) }
         macPages = cache.read([String: AppStorePage].self, "appstore") ?? [:]
         pages = cache.read([Int: StorePage].self, "pages") ?? [:]
         covers = cache.read([Int: URL].self, "covers") ?? [:]
@@ -306,6 +310,7 @@ final class AppModel {
     // MARK: loading
 
     func refresh() async {
+        similar = similar.filter { !$0.value.isEmpty } // ask again where nothing came
         guard let api, !busy else { return }
         busy = true
         status = "Syncing"
@@ -470,52 +475,96 @@ final class AppModel {
 
     // MARK: discover
 
-    private struct SavedDiscoveries: Codable { let found: [Discover.Found], seeds: [Int], date: Date }
+    private struct SavedDiscoveries: Codable { let found: [Discover.Found], deck: Discover.Deck, seeds: [Int], date: Date }
 
-    /// Looks again when the saved games have changed, but not within ten minutes, or after a day.
+    /// Shows other games when asked again, after a day, or when the saved games have changed, but then not within
+    /// ten minutes. Steam is asked only when the games found before have all been shown.
     func discover(again: Bool = false) {
         if sample {
-            discovered = SampleData.discoveries
+            discovered = again ? discovered.reversed() : SampleData.discoveries
+            if again { hitId = shownDiscoveries.first?.id }
             return
         }
-        let seeds = Discover.seeds(wishlist: wishlist, games: games)
+        var deck = deck
+        var seeds = Discover.seeds(wishlist: wishlist, games: games, turn: deck.turn)
         guard !seeds.isEmpty, !discovering else { return }
-        let ids = seeds.map(\.id).sorted()
+        let changed = seeds.map(\.id).sorted() != discoveredFor
         let age = Date.now.timeIntervalSince(discoveredAt)
         // not after every game saved right here, or the cards would jump under the hand
-        guard again || age > 86400 || (ids != discoveredFor && age > 600) else { return }
+        guard again || age > 86400 || (changed && age > 600) else { return }
         discovering = true
         discoverProblem = nil
-        let store = StoreAPI(region: region), catalog = CatalogAPI(region: region)
+        let region = region
+        let known = Set(games.map(\.id) + wishlist.map(\.id))
         Task {
             defer { discovering = false }
-            var similar: [(seed: Discover.Seed, ids: [Int])] = []
-            for start in stride(from: 0, to: seeds.count, by: 3) { // a few at once, the store does not like haste
-                await withTaskGroup(of: (Int, [Int]).self) { group in
-                    for index in start..<min(start + 3, seeds.count) {
-                        group.addTask { (index, (try? await store.similar(seeds[index].id)) ?? []) }
-                    }
-                    for await (index, found) in group where !found.isEmpty { similar.append((seeds[index], found)) }
+            var matches = changed ? nil : deck.deal(without: known)
+            if matches == nil {
+                if !changed {
+                    deck.turn += 1
+                    seeds = Discover.seeds(wishlist: wishlist, games: games, turn: deck.turn)
+                }
+                deck.pool = Discover.rank(await askSimilar(to: seeds, region: region), without: known)
+                matches = deck.deal(without: known)
+                if matches == nil { // everything was shown once, so from the beginning
+                    deck.seen = []
+                    matches = deck.deal(without: known, fewWillDo: true)
                 }
             }
-            guard !similar.isEmpty else { discoverProblem = "Steam did not answer"; return }
-            similar.sort { first, second in seeds.firstIndex(of: first.seed)! < seeds.firstIndex(of: second.seed)! }
-            let matches = Discover.rank(similar, without: Set(games.map(\.id) + wishlist.map(\.id) + ids)).prefix(80)
-            guard let items = try? await catalog.items(matches.map(\.id)), !items.isEmpty else {
+            guard let matches, let items = try? await CatalogAPI(region: region).items(matches.map(\.id)), !items.isEmpty else {
                 discoverProblem = "Steam did not answer"
+                if !discovered.isEmpty { status = "Steam did not answer" }
                 return
             }
+            guard region == self.region else { return }
             discovered = matches.compactMap { match in items[match.id].map { Discover.Found(hit: $0.hit, because: match.because) } }
-            discoveredFor = ids
+            self.deck = deck
+            discoveredFor = seeds.map(\.id).sorted()
             discoveredAt = .now
-            cache?.write(SavedDiscoveries(found: discovered, seeds: ids, date: discoveredAt), "discover")
-            if screen == .discover, !shownDiscoveries.contains(where: { $0.id == hitId }) { hitId = shownDiscoveries.first?.id }
+            cache?.write(SavedDiscoveries(found: discovered, deck: deck, seeds: discoveredFor, date: discoveredAt), "discoveries")
+            if screen == .discover { hitId = shownDiscoveries.first?.id }
         }
+    }
+
+    private func askSimilar(to seeds: [Discover.Seed], region: String) async -> [(seed: Discover.Seed, ids: [Int])] {
+        let store = StoreAPI(region: region)
+        var similar: [Int: [Int]] = [:]
+        for start in stride(from: 0, to: seeds.count, by: 3) { // a few at once, the store does not like haste
+            await withTaskGroup(of: (Int, [Int]).self) { group in
+                for index in start..<min(start + 3, seeds.count) {
+                    group.addTask { (index, (try? await store.similar(seeds[index].id)) ?? []) }
+                }
+                for await (index, found) in group { similar[index] = found }
+            }
+        }
+        return seeds.indices.map { (seeds[$0], similar[$0] ?? []) }
     }
 
     func open(discovered id: Int) {
         open(hit: id)
         cameFrom = [.discover]
+    }
+
+    /// Up to eight games like this one that are not in the library.
+    func findSimilar(to id: Int) async {
+        guard similar[id] == nil else { return }
+        if sample {
+            similar[id] = SampleData.discoveries.map(\.hit).filter { $0.id != id }
+            return
+        }
+        let region = region
+        try? await Task.sleep(for: .milliseconds(300)) // not for every game passed on the way
+        if Task.isCancelled { return }
+        let ids = (try? await StoreAPI(region: region).similar(id)) ?? []
+        let new = ids.filter { !owns($0) }
+        let items = new.isEmpty ? [:] : (try? await CatalogAPI(region: region).items(new)) ?? [:]
+        guard !Task.isCancelled, region == self.region else { return }
+        similar[id] = Array(new.compactMap { items[$0]?.hit }.prefix(8))
+    }
+
+    func headers(of hit: StoreHit) -> [URL] {
+        let header = URL(string: "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/\(hit.id)/header.jpg")
+        return sample ? [] : [hit.image, header].compactMap { $0 }
     }
 
     // MARK: games of this Mac
@@ -616,6 +665,7 @@ final class AppModel {
         guard !sample else { return }
         pages = pages.filter { owns($0.key) }
         hits = []
+        similar = [:]
         Task { await syncWishlist() }
         discoveredAt = .distantPast // the prices are of another country now
     }
@@ -721,12 +771,13 @@ final class AppModel {
         showHit()
     }
 
-    /// Opens an addition to the game that is open; Esc leads back to that game.
-    func open(dlc hit: StoreHit) {
+    /// Opens an addition or a similar game from the page of a game; Esc leads back to that page.
+    func open(from hit: StoreHit) {
         let from = screen == .game ? gameId.map { Place.game($0) } : hitId.map { Place.page($0) }
+        let before = cameFrom
         if !hits.contains(where: { $0.id == hit.id }) { hits.append(hit) }
         open(hit: hit.id)
-        cameFrom = from.map { cameFrom + [$0] } ?? []
+        cameFrom = from.map { before + [$0] } ?? []
     }
 
     /// The name on the button that leads back.
@@ -910,7 +961,7 @@ final class AppModel {
         case .down: move(.down)
         case .left: move(.left)
         case .right: move(.right)
-        case .refresh: Task { await refresh() }
+        case .refresh: if screen == .discover { discover(again: true) } else { Task { await refresh() } }
         case .back: back()
         case .play: mainAction()
         case .open:

@@ -18,6 +18,7 @@ struct DiscoverView: View {
                             }
                             Spacer()
                             if model.discovering { DotSpinner() }
+                            SmallButton(title: "New games", keys: "⌘R", icon: "arrow.clockwise") { model.discover(again: true) }
                             SmallButton(title: "Runs on Mac", icon: "apple.logo", on: model.onlyMac) { model.onlyMac.toggle() }
                         }
                         .padding(.horizontal, 6)
@@ -31,6 +32,7 @@ struct DiscoverView: View {
                     .padding(.horizontal, 20)
                     .padding(.bottom, 24)
                     .springy(model.onlyMac)
+                    .springy(model.discovered.first?.id)
                 }
                 .onChange(of: model.hitId) { _, id in if let id { scroll.scrollTo(id) } }
             }
@@ -41,19 +43,12 @@ struct DiscoverView: View {
     private var cards: some View {
         Cards(model: model, group: .discover, card: 200, gap: 14) {
             ForEach(model.shownDiscoveries) { item in
-                Card(title: item.hit.name, urls: pictures(item.hit), seed: item.id, shape: 460.0 / 215, chosen: item.id == model.hitId) {
+                Card(title: item.hit.name, urls: model.headers(of: item.hit), seed: item.id, shape: 460.0 / 215, chosen: item.id == model.hitId) {
                     model.open(discovered: item.id)
                 } note: {
                     VStack(alignment: .leading, spacing: 3) {
                         Text(item.reason)
-                        HStack(spacing: 6) {
-                            Text(Format.price(item.hit.price))
-                            if Format.discount(item.hit.price) > 0 { Text("−\(Format.discount(item.hit.price))%").fontWeight(.semibold).foregroundStyle(.primary) }
-                            Spacer(minLength: 0)
-                            if model.wishes(item.id) { Image(systemName: "heart.fill").accessibilityLabel("In the wishlist") }
-                            if item.hit.mac { Image(systemName: "apple.logo").accessibilityLabel("Runs on Mac") }
-                        }
-                        .monospacedDigit()
+                        StoreNote(model: model, hit: item.hit)
                     }
                 }
             }
@@ -76,10 +71,5 @@ struct DiscoverView: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-    }
-
-    private func pictures(_ hit: StoreHit) -> [URL] {
-        let header = URL(string: "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/\(hit.id)/header.jpg")
-        return model.sample ? [] : [hit.image, header].compactMap { $0 }
     }
 }

@@ -8,7 +8,7 @@
 | Prices and covers of many games, links to YouTube, Discord and others | `api.steampowered.com`: IStoreBrowseService/GetItems | no | **no** |
 | Wishlist, public | `api.steampowered.com`: IWishlistService/GetWishlist | no | **no** |
 | Wishlist, private, and changing it | `store.steampowered.com`: dynamicstore/userdata, api/addtowishlist, api/removefromwishlist | sign-in | **no** |
-| Similar games for Discover | `store.steampowered.com/recommended/morelike`, a page for people; only the numbers of the games are read | no | **no** |
+| Similar games, for Discover and the pages of games | `store.steampowered.com/recommended/morelike`, a page for people; only the numbers of the games are read | no | **no** |
 | Pictures | Steam's picture servers | no | no |
 | Games without Steam: name, icon, genre, version, last use | the apps in `/Applications` and `~/Applications`, read only | no | yes |
 | Description, photos, rating of games from the App Store | `itunes.apple.com/lookup`, asked by the id of the game when its page is opened | no | partly |

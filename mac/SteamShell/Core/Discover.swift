@@ -15,10 +15,27 @@ enum Discover {
         var reason: String { "Like " + because.prefix(2).joined(separator: ", ") }
     }
 
-    /// The wishlist; while it is short, the most played games help.
-    static func seeds(wishlist: [StoreHit], games: [Game]) -> [Seed] {
-        let saved = wishlist.prefix(12).map { Seed(id: $0.id, name: $0.name) }
-        guard saved.count < 4 else { return saved }
+    /// The found games, best first, and those already shown. Every look takes the next ones.
+    struct Deck: Codable, Sendable {
+        var pool: [Match] = []
+        var seen: Set<Int> = []
+        /// which dozen of the wishlist it goes by
+        var turn = 0
+
+        /// nil when hardly anything new is left, unless a few will do
+        mutating func deal(_ count: Int = 40, without known: Set<Int>, fewWillDo: Bool = false) -> [Match]? {
+            let new = pool.filter { !seen.contains($0.id) && !known.contains($0.id) }.prefix(count)
+            guard new.count >= (fewWillDo ? 1 : 8) else { return nil }
+            seen.formUnion(new.map(\.id))
+            return Array(new)
+        }
+    }
+
+    /// Twelve games of the wishlist, others on every turn; while it is short, the most played games help.
+    static func seeds(wishlist: [StoreHit], games: [Game], turn: Int = 0) -> [Seed] {
+        let dozens = max((wishlist.count + 11) / 12, 1)
+        let saved = wishlist.dropFirst(turn % dozens * 12).prefix(12).map { Seed(id: $0.id, name: $0.name) }
+        guard wishlist.count < 4 else { return saved }
         let known = Set(saved.map(\.id))
         let played = games.filter { $0.minutes > 60 && !known.contains($0.id) }.sorted { $0.minutes > $1.minutes }
         return saved + played.prefix(4).map { Seed(id: $0.id, name: $0.name) }

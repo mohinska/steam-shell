@@ -1,0 +1,49 @@
+import SwiftUI
+
+/// Games like the one that is open. Asks only when the page is looked at; without an answer there is no card.
+struct SimilarCard: View {
+    let model: AppModel
+    let gameId: Int
+
+    var body: some View {
+        let games = model.similar[gameId]
+        if games?.isEmpty != true {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(spacing: 10) {
+                    Text("Similar games").font(.system(size: 16, weight: .bold))
+                    if games == nil { DotSpinner() }
+                    Spacer()
+                }
+                .frame(minHeight: 30)
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10, alignment: .top), count: 4), spacing: 14) {
+                    ForEach(games ?? []) { hit in
+                        Card(title: hit.name, urls: model.headers(of: hit), seed: hit.id, shape: 460.0 / 215, chosen: false) {
+                            model.open(from: hit)
+                        } note: {
+                            StoreNote(model: model, hit: hit)
+                        }
+                    }
+                }
+            }
+            .card()
+            .task(id: gameId) { await model.findSimilar(to: gameId) }
+        }
+    }
+}
+
+/// Price, discount, and whether the game is wished and runs on a Mac.
+struct StoreNote: View {
+    let model: AppModel
+    let hit: StoreHit
+
+    var body: some View {
+        HStack(spacing: 6) {
+            Text(Format.price(hit.price))
+            if Format.discount(hit.price) > 0 { Text("−\(Format.discount(hit.price))%").fontWeight(.semibold).foregroundStyle(.primary) }
+            Spacer(minLength: 0)
+            if model.wishes(hit.id) { Image(systemName: "heart.fill").accessibilityLabel("In the wishlist") }
+            if hit.mac { Image(systemName: "apple.logo").accessibilityLabel("Runs on Mac") }
+        }
+        .monospacedDigit()
+    }
+}
