@@ -344,8 +344,6 @@ final class CoreTests: XCTestCase {
         XCTAssertEqual(scene, DotImage.scene(seed: 8))
         let photo = DotImage.photo(cols: 2, rows: 2, gray: [10, 10, 200, 200])
         XCTAssertEqual(photo.values, [0, 0, 1, 1])
-        XCTAssertEqual(Set(Sprite.systems.keys), Set(Platforms().all.map(\.name)))
-        XCTAssertTrue(Sprite.systems.values.allSatisfy { $0.count == 12 && $0.allSatisfy { $0.count == 12 } })
         XCTAssertTrue(Sprite.all.allSatisfy { $0.count == 12 && $0.allSatisfy { $0.count == 12 } })
     }
 

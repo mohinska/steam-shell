@@ -99,26 +99,17 @@ struct SpritePicture: View {
     }
 }
 
-/// The sign of a system; its name shows under the pointer.
+/// The sign of a system; its name shows under the pointer. SF Symbols has no sign for Linux, a terminal stands for it.
 struct SystemIcon: View {
+    private static let symbols = ["macOS": "apple.logo", "Windows": "square.grid.2x2.fill", "Linux": "terminal.fill"]
     let name: String
-    var side: CGFloat = 16
 
     var body: some View {
-        Canvas { context, size in
-            let dot = size.width / 12
-            var path = Path()
-            for (y, row) in (Sprite.systems[name] ?? []).enumerated() {
-                for (x, sign) in row.enumerated() where sign == "#" {
-                    path.addRect(CGRect(x: CGFloat(x) * dot, y: CGFloat(y) * dot, width: dot, height: dot))
-                }
-            }
-            context.fill(path, with: .foreground)
-        }
-        .frame(width: side, height: side)
-        .help(name)
-        .accessibilityElement()
-        .accessibilityLabel(name)
+        Image(systemName: Self.symbols[name] ?? "questionmark")
+            .font(.system(size: 14, weight: .medium))
+            .frame(width: 18, height: 18)
+            .help(name)
+            .accessibilityLabel(name)
     }
 }
 
