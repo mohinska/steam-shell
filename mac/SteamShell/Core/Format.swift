@@ -1,18 +1,23 @@
 import Foundation
 
 enum Format {
-    /// 12345 UAH -> "123.45 ₴", 3300 UAH -> "33 ₴"
+    private static let symbols = ["USD": "$", "GBP": "£", "EUR": "€", "UAH": "₴", "PLN": "zł", "JPY": "¥", "CNY": "¥", "KRW": "₩", "INR": "₹",
+                                  "ILS": "₪", "KZT": "₸", "VND": "₫", "THB": "฿", "PHP": "₱", "CRC": "₡", "NOK": "kr", "BRL": "R$"]
+
+    /// The sign of a currency, or its three letters: many dollars and pesos share one sign.
+    static func symbol(_ currency: String) -> String { symbols[currency] ?? currency }
+
+    /// 12345 UAH -> "123.45 ₴", 129900 UAH -> "1 299 ₴"
     static func price(_ hundredths: Int, _ currency: String) -> String {
-        let whole = hundredths / 100, rest = hundredths % 100
-        let number = rest == 0 ? "\(whole)" : "\(whole)." + (rest < 10 ? "0\(rest)" : "\(rest)")
-        switch currency {
-        case "USD": return "$" + number
-        case "GBP": return "£" + number
-        case "EUR": return number + " €"
-        case "UAH": return number + " ₴"
-        case "PLN": return number + " zł"
-        default: return number + " " + currency
+        let first = currency == "USD" || currency == "GBP"
+        var whole = String(hundredths / 100), groups: [String] = []
+        while whole.count > 3 {
+            groups.insert(String(whole.suffix(3)), at: 0)
+            whole = String(whole.dropLast(3))
         }
+        let rest = hundredths % 100
+        let number = ([whole] + groups).joined(separator: first ? "," : "\u{A0}") + (rest == 0 ? "" : rest < 10 ? ".0\(rest)" : ".\(rest)")
+        return first ? symbol(currency) + number : number + " " + symbol(currency)
     }
 
     static func price(_ price: Price?, free: Bool = false) -> String {

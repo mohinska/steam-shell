@@ -11,10 +11,6 @@ struct CatalogAPI: Sendable {
     private static let base = URL(string: "https://api.steampowered.com")!
     let region: String
 
-    static func currency(_ region: String) -> String {
-        ["UA": "UAH", "PL": "PLN", "DE": "EUR", "GB": "GBP"][region] ?? "USD"
-    }
-
     func wishlist(_ account: String) async throws -> [Int] {
         var url = Self.base.appending(path: "IWishlistService/GetWishlist/v1/")
         url.append(queryItems: [URLQueryItem(name: "steamid", value: account)])
@@ -51,7 +47,7 @@ struct CatalogAPI: Sendable {
         var all: [Int: Item] = [:]
         for start in stride(from: 0, to: ids.count, by: 50) {
             let part = Array(ids[start..<min(start + 50, ids.count)])
-            let found = try Self.readItems(await ask(part, for: ["include_assets": true, "include_platforms": true]), currency: Self.currency(region))
+            let found = try Self.readItems(await ask(part, for: ["include_assets": true, "include_platforms": true]), currency: StoreRegion.currency(of: region))
             all.merge(found) { _, new in new }
         }
         return all

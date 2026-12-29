@@ -345,6 +345,12 @@ final class CoreTests: XCTestCase {
     func testFormat() {
         XCTAssertEqual(Format.price(12345, "UAH"), "123.45 ₴")
         XCTAssertEqual(Format.price(905, "USD"), "$9.05")
+        XCTAssertEqual(Format.price(129_900, "USD"), "$1,299")
+        XCTAssertEqual(Format.price(129_900, "UAH"), "1\u{A0}299 ₴")
+        XCTAssertEqual(Format.price(45_000_000, "VND"), "450\u{A0}000 ₫")
+        XCTAssertEqual(Set(StoreRegion.all.map(\.currency)).count, 37)
+        XCTAssertEqual(Set(StoreRegion.all.map(\.id)).count, StoreRegion.all.count)
+        XCTAssertEqual(StoreRegion.currency(of: "UA"), "UAH")
         XCTAssertEqual(Format.price(nil, free: true), "Free")
         XCTAssertEqual(Format.hours(2480), "41:20")
         XCTAssertEqual(Format.hours(5), "0:05")

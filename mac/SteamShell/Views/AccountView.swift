@@ -2,7 +2,6 @@ import SwiftUI
 
 struct AccountView: View {
     @Bindable var model: AppModel
-    private static let regions = [("UA", "Ukraine, ₴"), ("PL", "Poland, zł"), ("DE", "Germany, €"), ("GB", "United Kingdom, £"), ("US", "United States, $")]
 
     var body: some View {
         ScrollView {
@@ -32,7 +31,7 @@ struct AccountView: View {
                         Picker("Global shortcut", selection: $model.hotKey) { ForEach(HotKey.Choice.allCases) { Text($0.rawValue).tag($0) } }
                     }
                     line("Store region", "Sets prices and currency") {
-                        Picker("Store region", selection: $model.region) { ForEach(Self.regions, id: \.0) { Text($0.1).tag($0.0) } }
+                        Picker("Store region", selection: $model.region) { ForEach(StoreRegion.all) { Text($0.label).tag($0.id) } }
                     }
                     line("Start Steam quietly", "Its window stays closed when a game starts") {
                         Toggle("Start Steam quietly", isOn: $model.quietSteam).toggleStyle(.switch)
