@@ -103,7 +103,10 @@ struct GameView: View {
                     HStack(spacing: 24) {
                         VStack(alignment: .leading, spacing: 4) {
                             Text(game.name).font(.system(size: 32, weight: .bold)).lineLimit(2).minimumScaleFactor(0.7)
-                            Text(Format.played(game.lastPlayed)).foregroundStyle(.secondary)
+                            HStack(spacing: 12) {
+                                if let platforms = model.pages[game.id]?.platforms { SystemIcons(platforms: platforms) }
+                                Text(Format.played(game.lastPlayed)).foregroundStyle(.secondary)
+                            }
                         }
                         Spacer(minLength: 0)
                         DotNumber(text: Format.hours(game.minutes), label: "Time played")
@@ -112,11 +115,10 @@ struct GameView: View {
                     .padding(.horizontal, 4)
                     HStack(alignment: .top, spacing: Look.gap) {
                         achievements.frame(maxWidth: 640)
-                        if let platforms = model.platforms[game.id] { PlatformsCard(platforms: platforms).frame(width: 190) }
-                        Spacer(minLength: 0)
+                        if let page = model.pages[game.id] { DetailsCard(page: page, gameId: game.id).frame(width: 250) }
                     }
-                    if let needs = model.requirements[game.id], !needs.systems.isEmpty {
-                        RequirementsCard(requirements: needs).id(game.id).frame(maxWidth: 844)
+                    if let needs = model.pages[game.id]?.requirements, !needs.systems.isEmpty {
+                        RequirementsCard(requirements: needs).id(game.id).frame(maxWidth: 640)
                     }
                 }
                 .padding(.horizontal, 24)
@@ -173,28 +175,6 @@ struct GameView: View {
     /// the last one unlocked, then those that most players have
     private func next(_ set: AchievementSet) -> [Achievement] {
         Array(((set.latest.map { [$0] } ?? []) + set.left).prefix(4))
-    }
-}
-
-/// Where the game runs.
-struct PlatformsCard: View {
-    let platforms: Platforms
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("Available on").font(.system(size: 16, weight: .bold))
-            ForEach(platforms.all, id: \.name) { item in
-                HStack(spacing: 8) {
-                    Image(systemName: item.there ? "checkmark" : "xmark").frame(width: 16).accessibilityHidden(true)
-                    Text(item.name).fontWeight(item.there ? .semibold : .regular)
-                    Spacer(minLength: 0)
-                }
-                .foregroundStyle(item.there ? AnyShapeStyle(.primary) : AnyShapeStyle(.secondary))
-                .accessibilityElement()
-                .accessibilityLabel(item.there ? item.name : "Not on \(item.name)")
-            }
-        }
-        .card()
     }
 }
 

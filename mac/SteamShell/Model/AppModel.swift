@@ -47,9 +47,6 @@ final class AppModel {
     private(set) var art: DotImage?
     /// tall pictures of the games, where Steam named them
     private(set) var covers: [Int: URL] = [:]
-    /// where the games run, asked when a game is opened
-    private(set) var platforms: [Int: Platforms] = [:]
-    private(set) var requirements: [Int: Requirements] = [:]
     /// how many cards or achievements stand side by side, told by the views
     var columns: [CardGroup: Int] = [:]
     /// the chosen card is one of the wishlist, not a game
@@ -137,7 +134,9 @@ final class AppModel {
     private var artTask: Task<Void, Never>?
     private var detailTask: Task<Void, Never>?
     private var searchTask: Task<Void, Never>?
-    private var platformTask: Task<Void, Never>?
+    private var pageTask: Task<Void, Never>?
+    /// games whose page is as new as this start of the app
+    private var asked: Set<Int> = []
     private var syncTask: Task<Void, Never>?
     @ObservationIgnored private(set) lazy var session = SteamSession()
     /// added as soon as the sign-in is done
@@ -243,8 +242,7 @@ final class AppModel {
         profile = cache.read(Profile.self, "profile")
         achievements = cache.read([Int: AchievementSet].self, "achievements") ?? [:]
         wishlist = cache.read([StoreHit].self, "wishlist") ?? []
-        platforms = cache.read([Int: Platforms].self, "platforms") ?? [:]
-        requirements = cache.read([Int: Requirements].self, "requirements") ?? [:]
+        pages = cache.read([Int: StorePage].self, "pages") ?? [:]
         covers = cache.read([Int: URL].self, "covers") ?? [:]
         installed = SteamClient.installed()
         show(games: cache.read([Game].self, "games") ?? [])
@@ -354,7 +352,7 @@ final class AppModel {
     private func showGame() {
         guard let id = gameId, !inStore else { return }
         showArt(id, other: nil)
-        if screen == .game { loadPlatforms(id) }
+        if screen == .game { loadPage(id) }
         detailTask?.cancel()
         guard let api, achievements[id]?.complete != true else { return }
         detailTask = Task {
@@ -365,23 +363,26 @@ final class AppModel {
         }
     }
 
-    private func loadPlatforms(_ id: Int) {
-        guard platforms[id] == nil || requirements[id] == nil else { return }
-        if sample {
-            platforms[id] = Platforms(mac: true, windows: true)
-            requirements[id] = SampleData.requirements
-            return
-        }
-        platformTask?.cancel()
-        let store = StoreAPI(region: region)
-        platformTask = Task {
+    /// The page of an own game: the systems, requirements and links. The saved one is shown at once.
+    private func loadPage(_ id: Int) {
+        guard !asked.contains(id) else { return }
+        if sample { pages[id] = game.map(SampleData.page(of:)); return }
+        pageTask?.cancel()
+        pageTask = Task {
             try? await Task.sleep(for: .milliseconds(150))
-            guard !Task.isCancelled, let page = try? await store.page(id) else { return }
-            platforms[id] = page.platforms
-            requirements[id] = page.requirements
-            cache?.write(platforms, "platforms")
-            cache?.write(requirements, "requirements")
+            guard !Task.isCancelled, let page = try? await page(id) else { return }
+            asked.insert(id)
+            pages[id] = page
+            cache?.write(pages.filter { owns($0.key) }, "pages")
         }
+    }
+
+    /// The page comes without the links to YouTube and others; they are a second request, and may be missing.
+    private func page(_ id: Int) async throws -> StorePage {
+        async let links = try? CatalogAPI(region: region).links(id)
+        var page = try await StoreAPI(region: region).page(id)
+        for link in await links ?? [] where !page.links.contains(where: { $0.url == link.url }) { page.links.append(link) }
+        return page
     }
 
     private func showArt(_ id: Int, other: URL?) {
@@ -407,12 +408,11 @@ final class AppModel {
         showArt(hit.id, other: pages[hit.id]?.header)
         guard !sample, pages[hit.id] == nil else { return }
         detailTask?.cancel()
-        let store = StoreAPI(region: region)
         detailTask = Task {
             try? await Task.sleep(for: .milliseconds(200))
             if Task.isCancelled { return }
             do {
-                let page = try await store.page(hit.id)
+                let page = try await page(hit.id)
                 guard !Task.isCancelled else { return }
                 pages[hit.id] = page
                 showArt(hit.id, other: page.header)
@@ -424,7 +424,7 @@ final class AppModel {
 
     private func regionChanged() {
         guard !sample else { return }
-        pages = [:]
+        pages = pages.filter { owns($0.key) }
         hits = []
         Task { await syncWishlist() }
     }

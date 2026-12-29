@@ -74,6 +74,15 @@ final class CoreTests: XCTestCase {
         XCTAssertNil(hits[1].price)
     }
 
+    func testLinksOfAGame() throws {
+        let links = try CatalogAPI.readLinks(data("""
+        {"response":{"store_items":[{"appid":7,"links":[{"link_type":1,"url":"https://www.youtube.com/c"},{"link_type":5,"url":"https://discord.gg/x"},
+          {"url":"https://x.com/us"},{"url":"https://notx.com/a"},{"url":"javascript:alert(1)"},{"text":"no address"}]}]}}
+        """))
+        XCTAssertEqual(links.map(\.name), ["YouTube", "Discord", "X", "notx.com"])
+        XCTAssertEqual(try CatalogAPI.readLinks(data(#"{"response":{}}"#)), [])
+    }
+
     func testRequirementsWithoutAList() {
         XCTAssertEqual(Requirements.lines("<strong>Minimum:</strong><br><strong>Memory:</strong> 2 GB RAM<br />Any Mac"),
                        [.init(name: "Memory", value: "2 GB RAM"), .init(name: "", value: "Any Mac")])
@@ -84,6 +93,7 @@ final class CoreTests: XCTestCase {
         let page = try StoreAPI.readPage(data("""
         {"7":{"success":true,"data":{"name":"N","short_description":"You &amp; <b>me</b> &quot;now&quot;","header_image":"https://x.y/h.jpg",
          "price_overview":{"currency":"UAH","initial":100,"final":100,"discount_percent":0},"platforms":{"windows":true,"mac":false,"linux":true},
+         "website":"https://www.seven.net","developers":["Us"],"publishers":["Them","Others"],
          "mac_requirements":{"minimum":"<ul><li><strong>OS:</strong> 10.15</li></ul>"},"linux_requirements":[],
          "pc_requirements":{"minimum":"<strong>Minimum:</strong><br><ul class='bb_ul'><li><strong>OS *:</strong> Windows&reg; 10<br></li><li>Needs a gamepad<br></li></ul>"},
          "genres":[{"id":"1","description":"Indie"}],"screenshots":[{"id":0,"path_thumbnail":"https://x.y/s.jpg","path_full":"https://x.y/full.jpg"}],
@@ -91,6 +101,9 @@ final class CoreTests: XCTestCase {
         """), id: 7)
         XCTAssertEqual(page.about, "You & me \"now\"")
         XCTAssertEqual(page.genres, ["Indie"])
+        XCTAssertEqual(page.developers + page.publishers, ["Us", "Them", "Others"])
+        XCTAssertEqual(page.links.map(\.name), ["Website"])
+        XCTAssertEqual(try JSONDecoder().decode(StorePage.self, from: JSONEncoder().encode(page)), page, "it is kept on disk")
         XCTAssertEqual(page.platforms.names, "Windows, Linux")
         XCTAssertEqual(page.requirements.systems.map(\.name), ["Windows"], "not for a system without the game, nor an empty one")
         XCTAssertEqual(page.requirements.systems.first?.minimum, [.init(name: "OS", value: "Windows® 10"), .init(name: "", value: "Needs a gamepad")])
@@ -331,6 +344,8 @@ final class CoreTests: XCTestCase {
         XCTAssertEqual(scene, DotImage.scene(seed: 8))
         let photo = DotImage.photo(cols: 2, rows: 2, gray: [10, 10, 200, 200])
         XCTAssertEqual(photo.values, [0, 0, 1, 1])
+        XCTAssertEqual(Set(Sprite.systems.keys), Set(Platforms().all.map(\.name)))
+        XCTAssertTrue(Sprite.systems.values.allSatisfy { $0.count == 12 && $0.allSatisfy { $0.count == 12 } })
         XCTAssertTrue(Sprite.all.allSatisfy { $0.count == 12 && $0.allSatisfy { $0.count == 12 } })
     }
 

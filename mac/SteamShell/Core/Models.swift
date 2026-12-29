@@ -81,7 +81,25 @@ struct Platforms: Codable, Hashable, Sendable {
     var names: String { all.filter(\.there).map(\.name).joined(separator: ", ") }
 }
 
-struct StorePage: Hashable, Sendable {
+/// A page of the game somewhere else: its site, YouTube, Discord.
+struct GameLink: Codable, Hashable, Sendable {
+    let name: String
+    let url: URL
+
+    private static let known = ["youtube.com": "YouTube", "youtu.be": "YouTube", "facebook.com": "Facebook", "twitter.com": "X", "x.com": "X",
+                                "twitch.tv": "Twitch", "discord.gg": "Discord", "discord.com": "Discord", "reddit.com": "Reddit",
+                                "instagram.com": "Instagram", "tiktok.com": "TikTok", "bsky.app": "Bluesky", "t.me": "Telegram", "vk.com": "VK"]
+
+    /// nil for anything that is not a web address
+    init?(_ address: String, name: String? = nil) {
+        guard let url = URL(string: address), url.scheme == "https" || url.scheme == "http", let host = url.host()?.lowercased() else { return nil }
+        self.url = url
+        self.name = name ?? Self.known.first { host == $0.key || host.hasSuffix("." + $0.key) }?.value
+            ?? (host.hasPrefix("www.") ? String(host.dropFirst(4)) : host)
+    }
+}
+
+struct StorePage: Codable, Hashable, Sendable {
     let id: Int
     let name: String
     let about: String
@@ -90,10 +108,13 @@ struct StorePage: Hashable, Sendable {
     let platforms: Platforms
     let requirements: Requirements
     let genres: [String]
+    let developers: [String]
+    let publishers: [String]
     let released: String
     let achievements: Int?
     let header: URL?
     let photos: [Photo]
+    var links: [GameLink]
 
-    struct Photo: Hashable, Sendable { let small: URL, full: URL }
+    struct Photo: Codable, Hashable, Sendable { let small: URL, full: URL }
 }

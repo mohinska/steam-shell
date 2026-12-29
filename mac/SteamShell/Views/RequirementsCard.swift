@@ -12,7 +12,17 @@ struct RequirementsCard: View {
                     Text("System requirements").font(.system(size: 16, weight: .bold))
                     Spacer()
                     ForEach(requirements.systems, id: \.name) { item in
-                        SmallButton(title: item.name, on: item.name == system.name) { chosen = item.name }
+                        let on = item.name == system.name
+                        Button { chosen = item.name } label: {
+                            SystemIcon(name: item.name)
+                                .foregroundStyle(on ? AnyShapeStyle(.white) : AnyShapeStyle(.primary))
+                                .frame(width: 40, height: 30)
+                                .background(on ? AnyShapeStyle(Color.accentColor) : AnyShapeStyle(.quaternary), in: .rect(cornerRadius: Look.small))
+                        }
+                        .buttonStyle(PressStyle())
+                        .help(item.name)
+                        .accessibilityLabel(item.name)
+                        .accessibilityAddTraits(on ? .isSelected : [])
                     }
                 }
                 HStack(alignment: .top, spacing: 32) {

@@ -55,6 +55,7 @@ struct StoreAPI: Sendable {
             let name: String
             let short_description: String?, header_image: String?, is_free: Bool?, price_overview: Price?
             let platforms: [String: Bool]?, genres: [Genre]?, screenshots: [Shot]?, release_date: Release?, achievements: Count?
+            let website: String?, developers: [String]?, publishers: [String]?
             let mac_requirements: Needs?, pc_requirements: Needs?, linux_requirements: Needs?
         }
         guard let body = try JSONDecoder().decode([String: Entry].self, from: data)["\(id)"]?.data else { throw APIError.unreadable }
@@ -72,10 +73,12 @@ struct StoreAPI: Sendable {
             id: id, name: body.name, about: Format.plain(body.short_description ?? ""), price: body.price_overview,
             free: body.is_free ?? false,
             platforms: platforms, requirements: Requirements(systems: systems),
-            genres: (body.genres ?? []).map(\.description), released: body.release_date?.date ?? "",
+            genres: (body.genres ?? []).map(\.description),
+            developers: body.developers ?? [], publishers: body.publishers ?? [], released: body.release_date?.date ?? "",
             achievements: body.achievements?.total, header: body.header_image.flatMap(URL.init(string:)),
             photos: (body.screenshots ?? []).compactMap { shot in
                 URL(string: shot.path_thumbnail).map { StorePage.Photo(small: $0, full: shot.path_full.flatMap(URL.init(string:)) ?? $0) }
-            })
+            },
+            links: [body.website.flatMap { GameLink($0, name: "Website") }].compactMap { $0 })
     }
 }

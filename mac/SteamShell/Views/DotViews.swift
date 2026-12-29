@@ -99,6 +99,40 @@ struct SpritePicture: View {
     }
 }
 
+/// The sign of a system; its name shows under the pointer.
+struct SystemIcon: View {
+    let name: String
+    var side: CGFloat = 16
+
+    var body: some View {
+        Canvas { context, size in
+            let dot = size.width / 12
+            var path = Path()
+            for (y, row) in (Sprite.systems[name] ?? []).enumerated() {
+                for (x, sign) in row.enumerated() where sign == "#" {
+                    path.addRect(CGRect(x: CGFloat(x) * dot, y: CGFloat(y) * dot, width: dot, height: dot))
+                }
+            }
+            context.fill(path, with: .foreground)
+        }
+        .frame(width: side, height: side)
+        .help(name)
+        .accessibilityElement()
+        .accessibilityLabel(name)
+    }
+}
+
+/// The systems a game runs on.
+struct SystemIcons: View {
+    let platforms: Platforms
+
+    var body: some View {
+        HStack(spacing: 9) {
+            ForEach(platforms.all.filter(\.there), id: \.name) { SystemIcon(name: $0.name) }
+        }
+    }
+}
+
 /// A small picture from Steam, or a drawing while there is none.
 struct Thumb: View {
     let url: URL?

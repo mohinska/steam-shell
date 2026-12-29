@@ -21,18 +21,37 @@ struct CatalogAPI: Sendable {
         return try Self.readWishlist(await Web.data(url))
     }
 
+    /// What the developer links to: YouTube, Discord and others.
+    func links(_ id: Int) async throws -> [GameLink] {
+        try Self.readLinks(await ask([id], for: ["include_links": true]))
+    }
+
+    static func readLinks(_ data: Data) throws -> [GameLink] {
+        struct Answer: Decodable {
+            struct Body: Decodable { let store_items: [Entry]? }
+            struct Entry: Decodable { let links: [Link]? }
+            struct Link: Decodable { let url: String? }
+            let response: Body
+        }
+        let links = try JSONDecoder().decode(Answer.self, from: data).response.store_items?.first?.links ?? []
+        return links.compactMap { $0.url.flatMap { GameLink($0) } }
+    }
+
+    private func ask(_ ids: [Int], for what: [String: Bool]) async throws -> Data {
+        let ask: [String: Any] = [
+            "ids": ids.map { ["appid": $0] }, "context": ["language": "english", "country_code": region], "data_request": what,
+        ]
+        let text = String(decoding: try JSONSerialization.data(withJSONObject: ask), as: UTF8.self)
+        var url = Self.base.appending(path: "IStoreBrowseService/GetItems/v1/")
+        url.append(queryItems: [URLQueryItem(name: "input_json", value: text)])
+        return try await Web.data(url)
+    }
+
     func items(_ ids: [Int]) async throws -> [Int: Item] {
         var all: [Int: Item] = [:]
         for start in stride(from: 0, to: ids.count, by: 50) {
-            let part = ids[start..<min(start + 50, ids.count)].map { ["appid": $0] }
-            let ask: [String: Any] = [
-                "ids": part, "context": ["language": "english", "country_code": region],
-                "data_request": ["include_assets": true, "include_platforms": true],
-            ]
-            let text = String(decoding: try JSONSerialization.data(withJSONObject: ask), as: UTF8.self)
-            var url = Self.base.appending(path: "IStoreBrowseService/GetItems/v1/")
-            url.append(queryItems: [URLQueryItem(name: "input_json", value: text)])
-            let found = try Self.readItems(await Web.data(url), currency: Self.currency(region))
+            let part = Array(ids[start..<min(start + 50, ids.count)])
+            let found = try Self.readItems(await ask(part, for: ["include_assets": true, "include_platforms": true]), currency: Self.currency(region))
             all.merge(found) { _, new in new }
         }
         return all

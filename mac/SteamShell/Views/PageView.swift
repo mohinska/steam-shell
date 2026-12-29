@@ -14,7 +14,10 @@ struct PageView: View {
                     HStack(spacing: 24) {
                         VStack(alignment: .leading, spacing: 4) {
                             Text(hit.name).font(.system(size: 32, weight: .bold)).lineLimit(2).minimumScaleFactor(0.7)
-                            price(page?.price ?? hit.price, free: page?.free ?? false)
+                            HStack(spacing: 12) {
+                                if let page { SystemIcons(platforms: page.platforms) }
+                                price(page?.price ?? hit.price, free: page?.free ?? false)
+                            }
                         }
                         Spacer(minLength: 0)
                         if !model.owns(hit.id) {
@@ -25,8 +28,13 @@ struct PageView: View {
                     }
                     .padding(.horizontal, 4)
                     if let page {
-                        about(page)
-                        if !page.requirements.systems.isEmpty { RequirementsCard(requirements: page.requirements).id(page.id) }
+                        HStack(alignment: .top, spacing: Look.gap) {
+                            VStack(spacing: Look.gap) {
+                                about(page)
+                                if !page.requirements.systems.isEmpty { RequirementsCard(requirements: page.requirements).id(page.id) }
+                            }
+                            DetailsCard(page: page, gameId: page.id).frame(width: 250)
+                        }
                     } else {
                         Text(model.storeProblem ?? "Loading the page").foregroundStyle(.secondary).card()
                     }
@@ -50,17 +58,7 @@ struct PageView: View {
 
     private func about(_ page: StorePage) -> some View {
         VStack(alignment: .leading, spacing: 20) {
-            HStack(alignment: .top, spacing: 32) {
-                Text(page.about).font(.system(size: 16)).lineSpacing(4).textSelection(.enabled)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                Grid(alignment: .leading, horizontalSpacing: 20, verticalSpacing: 9) {
-                    fact("Genre", page.genres.prefix(2).joined(separator: ", "))
-                    fact("Available on", page.platforms.names)
-                    if let count = page.achievements { fact("Achievements", "\(count)") }
-                    fact("Released", page.released)
-                }
-                .fixedSize()
-            }
+            Text(page.about).font(.system(size: 16)).lineSpacing(4).textSelection(.enabled)
             if !page.photos.isEmpty {
                 ScrollView(.horizontal) {
                     LazyHStack(spacing: 12) {
@@ -78,13 +76,6 @@ struct PageView: View {
             }
         }
         .card()
-    }
-
-    private func fact(_ name: String, _ value: String) -> some View {
-        GridRow {
-            Text(name).foregroundStyle(.secondary)
-            Text(value).fontWeight(.semibold)
-        }
     }
 }
 

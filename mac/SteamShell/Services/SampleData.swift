@@ -61,6 +61,8 @@ enum SampleData {
         StoreHit(id: page.id, name: page.name, price: page.price, image: nil, mac: page.platforms.mac)
     }
 
+    static func page(of game: Game) -> StorePage { page(game.id, game.name, 0, "", "Adventure", 0) }
+
     static func hits(_ query: String) -> [StoreHit] {
         pages.filter { Search.rank($0.name, query) != nil }
             .map(hit)
@@ -68,6 +70,6 @@ enum SampleData {
 
     private static func page(_ id: Int, _ name: String, _ price: Int, _ about: String, _ genre: String, _ achievements: Int) -> StorePage {
         StorePage(id: id, name: name, about: about, price: Price(currency: "UAH", initial: price, final: price), free: false,
-                  platforms: Platforms(mac: true, windows: true), requirements: requirements, genres: [genre], released: "2026", achievements: achievements, header: nil, photos: [])
+                  platforms: Platforms(mac: true, windows: true), requirements: requirements, genres: [genre], developers: ["Sample Studio"], publishers: ["Sample Studio"], released: "1 Dec, 2026", achievements: achievements, header: nil, photos: [], links: [GameLink("https://example.com", name: "Website")].compactMap { $0 })
     }
 }
