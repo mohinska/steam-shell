@@ -39,7 +39,7 @@ struct StoreAPI: Sendable {
         struct Entry: Decodable { let success: Bool, data: Body? }
         struct Body: Decodable {
             struct Genre: Decodable { let description: String }
-            struct Shot: Decodable { let path_thumbnail: String }
+            struct Shot: Decodable { let path_thumbnail: String, path_full: String? }
             struct Release: Decodable { let date: String }
             struct Count: Decodable { let total: Int? }
             let name: String
@@ -52,6 +52,8 @@ struct StoreAPI: Sendable {
             free: body.is_free ?? false, mac: body.platforms?["mac"] ?? false,
             genres: (body.genres ?? []).map(\.description), released: body.release_date?.date ?? "",
             achievements: body.achievements?.total, header: body.header_image.flatMap(URL.init(string:)),
-            screenshots: (body.screenshots ?? []).compactMap { URL(string: $0.path_thumbnail) })
+            photos: (body.screenshots ?? []).compactMap { shot in
+                URL(string: shot.path_thumbnail).map { StorePage.Photo(small: $0, full: shot.path_full.flatMap(URL.init(string:)) ?? $0) }
+            })
     }
 }

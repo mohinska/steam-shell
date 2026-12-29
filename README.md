@@ -11,10 +11,11 @@ A native macOS app that stands in front of Steam: the library opens at once from
 
 ## Features
 
-- **Library,** last played first, with hours and achievements of every game
-- **Achievements:** what was unlocked and when, and what is left, the most common first
+- **Library** as cards, last played first, with hours and achievements of every game
+- **Wishlist** below it, the biggest discounts first; `W` adds and removes a game
+- **Achievements:** what was unlocked and when, and what is left, the most common first; each one up close, with how rare it is
 - **One panel for everything:** `⌘K` searches the library and the store together
-- **Store pages** with the price of your region; buying opens Steam
+- **Store pages** with photos and the price of your region; buying opens Steam
 - **Light and dark** theme; the library is there without a connection too
 
 ## Install
@@ -34,10 +35,12 @@ On the first start the app asks for a free [Steam Web API key](https://steamcomm
 | | |
 |---|---|
 | `⌘K` | panel: `↩` open, `⌘↩` play, `⌥↩` achievements |
-| `J` `K` or arrows | next and previous game |
+| arrows or `H` `J` `K` `L` | move through cards, games, achievements and photos |
+| `↩` | open the card, achievement or photos |
 | `⌘↩` | play, install or buy |
-| `A` or `↩` | achievements |
-| `⌘1` `⌘2` `⌘3` | library, store, account |
+| `A` | achievements |
+| `W` | add to the wishlist or remove; `⌥↩` in the panel |
+| `⌘1` `⌘2` | library, account |
 | `⌘R` | sync with Steam |
 | `Esc` | back |
 | `⌃⌥S` | show or hide the app from anywhere (can be changed) |

@@ -7,6 +7,8 @@ enum APIError: Error, Equatable {
     /// Steam does not show the games of this account to the key
     case hidden
     case unreadable
+    /// changing the wishlist needs a sign-in
+    case signedOut
 }
 
 /// The official Steam Web API. Needs the key of the owner; it is sent only to api.steampowered.com.
@@ -168,11 +170,14 @@ enum Web {
     private static let session: URLSession = {
         let config = URLSessionConfiguration.ephemeral
         config.timeoutIntervalForRequest = 15
+        config.httpShouldSetCookies = false // only the requests that need a cookie carry one
         return URLSession(configuration: config)
     }()
 
-    static func data(_ url: URL) async throws -> Data {
-        let (data, response) = try await session.data(from: url)
+    static func data(_ url: URL) async throws -> Data { try await data(URLRequest(url: url)) }
+
+    static func data(_ request: URLRequest) async throws -> Data {
+        let (data, response) = try await session.data(for: request)
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
         guard (200..<300).contains(status) else { throw APIError.http(status) }
         return data

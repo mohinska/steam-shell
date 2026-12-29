@@ -66,12 +66,14 @@ struct MainButton: View {
 struct SmallButton: View {
     let title: String
     var keys: String?
+    var icon: String?
     var on = false
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
             HStack(spacing: 8) {
+                if let icon { Image(systemName: icon) }
                 Text(title).font(.system(size: 13, weight: .semibold))
                 if let keys { Keys(keys) }
             }
@@ -82,5 +84,25 @@ struct SmallButton: View {
         }
         .buttonStyle(PressStyle())
         .accessibilityAddTraits(on ? .isSelected : [])
+    }
+}
+
+/// Leads one step up; Esc does the same.
+struct BackButton: View {
+    let title: String
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 6) {
+                Image(systemName: "chevron.left")
+                Text(title).lineLimit(1)
+                Keys("Esc")
+            }
+            .font(.system(size: 13, weight: .semibold))
+            .foregroundStyle(.secondary)
+            .frame(height: 22)
+        }
+        .buttonStyle(PressStyle())
     }
 }

@@ -48,13 +48,19 @@ enum SampleData {
         page(20, "Night Freight", 41000, "Run a cargo line that only moves after dark.", "Simulation", 38),
     ]
 
+    static let wishlist = [hit(pages[0]), hit(pages[1])]
+
+    private static func hit(_ page: StorePage) -> StoreHit {
+        StoreHit(id: page.id, name: page.name, price: page.price, image: nil, mac: page.mac)
+    }
+
     static func hits(_ query: String) -> [StoreHit] {
         pages.filter { Search.rank($0.name, query) != nil }
-            .map { StoreHit(id: $0.id, name: $0.name, price: $0.price, image: nil, mac: $0.mac) }
+            .map(hit)
     }
 
     private static func page(_ id: Int, _ name: String, _ price: Int, _ about: String, _ genre: String, _ achievements: Int) -> StorePage {
         StorePage(id: id, name: name, about: about, price: Price(currency: "UAH", initial: price, final: price), free: false,
-                  mac: true, genres: [genre], released: "2026", achievements: achievements, header: nil, screenshots: [])
+                  mac: true, genres: [genre], released: "2026", achievements: achievements, header: nil, photos: [])
     }
 }

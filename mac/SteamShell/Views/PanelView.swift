@@ -26,7 +26,7 @@ struct PanelView: View {
                     Text("↑↓ move")
                     Text("↩ open")
                     Text("⌘↩ play")
-                    Text("⌥↩ achievements")
+                    Text(inStore ? "⌥↩ wishlist" : "⌥↩ achievements")
                     Spacer()
                 }
                 .font(.system(size: 12))
@@ -43,6 +43,13 @@ struct PanelView: View {
         }
         .onAppear { typing = true }
         .accessibilityAddTraits(.isModal)
+    }
+
+    /// the highlighted row is a game of the store
+    private var inStore: Bool {
+        let rows = model.rows
+        guard rows.indices.contains(model.highlighted), case .store = rows[model.highlighted].kind else { return false }
+        return true
     }
 
     @ViewBuilder private var results: some View {

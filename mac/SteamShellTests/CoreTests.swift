@@ -78,12 +78,12 @@ final class CoreTests: XCTestCase {
         let page = try StoreAPI.readPage(data("""
         {"7":{"success":true,"data":{"name":"N","short_description":"You &amp; <b>me</b> &quot;now&quot;","header_image":"https://x.y/h.jpg",
          "price_overview":{"currency":"UAH","initial":100,"final":100,"discount_percent":0},"platforms":{"mac":false},
-         "genres":[{"id":"1","description":"Indie"}],"screenshots":[{"id":0,"path_thumbnail":"https://x.y/s.jpg","path_full":"z"}],
+         "genres":[{"id":"1","description":"Indie"}],"screenshots":[{"id":0,"path_thumbnail":"https://x.y/s.jpg","path_full":"https://x.y/full.jpg"}],
          "release_date":{"coming_soon":false,"date":"15 Sep, 2015"}}}}
         """), id: 7)
         XCTAssertEqual(page.about, "You & me \"now\"")
         XCTAssertEqual(page.genres, ["Indie"])
-        XCTAssertEqual(page.screenshots.count, 1)
+        XCTAssertEqual(page.photos.map(\.full.absoluteString), ["https://x.y/full.jpg"])
         XCTAssertThrowsError(try StoreAPI.readPage(data(#"{"7":{"success":false}}"#), id: 7))
     }
 
@@ -106,15 +106,22 @@ final class CoreTests: XCTestCase {
     }
 
     func testInstalledGames() throws {
-        let home = URL.temporaryDirectory.appending(path: UUID().uuidString)
+        // the real folder is "Application Support", with a space
+        let home = URL.temporaryDirectory.appending(path: "Application Support \(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: home) }
-        let other = home.appending(path: "disk")
+        let other = home.appending(path: "My disk")
         for folder in [home, other] {
             try FileManager.default.createDirectory(at: folder.appending(path: "steamapps"), withIntermediateDirectories: true)
         }
-        try data("\"libraryfolders\" { \"0\" { \"path\" \"\(other.path())\" } }").write(to: home.appending(path: "steamapps/libraryfolders.vdf"))
-        try data("").write(to: home.appending(path: "steamapps/appmanifest_10.acf"))
-        try data("").write(to: other.appending(path: "steamapps/appmanifest_20.acf"))
+        let path = other.path(percentEncoded: false)
+        try data("\"libraryfolders\" { \"0\" { \"path\" \"\(path)\" } }").write(to: home.appending(path: "steamapps/libraryfolders.vdf"))
+        func manifest(_ id: Int, _ flags: Int, in folder: URL) throws {
+            try data("\"AppState\" { \"appid\" \"\(id)\" \"StateFlags\" \"\(flags)\" }")
+                .write(to: folder.appending(path: "steamapps/appmanifest_\(id).acf"))
+        }
+        try manifest(10, 4, in: home)
+        try manifest(20, 6, in: other) // installed, an update waits
+        try manifest(30, 1026, in: home) // still downloading
         XCTAssertEqual(SteamClient.installed(home: home), [10, 20])
     }
 
@@ -136,7 +143,9 @@ final class CoreTests: XCTestCase {
         XCTAssertEqual(Shortcut.of(Press(key: 38)), .down)
         XCTAssertEqual(Shortcut.of(Press(key: 0)), .achievements)
         XCTAssertEqual(Shortcut.of(Press(key: 36, command: true)), .play)
-        XCTAssertEqual(Shortcut.of(Press(key: 19, command: true)), .store)
+        XCTAssertEqual(Shortcut.of(Press(key: 19, command: true)), .account)
+        XCTAssertEqual(Shortcut.of(Press(key: 13)), .wish)
+        XCTAssertNil(Shortcut.of(Press(key: 13, command: true)), "⌘W closes the window")
         XCTAssertNil(Shortcut.of(Press(key: 12, command: true)), "⌘Q belongs to macOS")
     }
 
@@ -149,39 +158,130 @@ final class CoreTests: XCTestCase {
         XCTAssertEqual(Shortcut.of(.init(key: 53, typing: true, panelOpen: true)), .back)
     }
 
-    func testNeighbour() {
-        XCTAssertEqual(AppModel.neighbour(of: 1, in: [1, 2, 3], 1), 2)
-        XCTAssertNil(AppModel.neighbour(of: 3, in: [1, 2, 3], 1))
-        XCTAssertEqual(AppModel.neighbour(of: nil, in: [1, 2], 1), 1)
-        XCTAssertNil(AppModel.neighbour(of: nil, in: [], 1))
+    func testMovingThroughCards() {
+        func next(_ index: Int, _ direction: Direction) -> Int? { CardGrid.next(from: index, count: 8, columns: 3, direction) }
+        XCTAssertEqual(next(0, .right), 1)
+        XCTAssertNil(next(0, .left))
+        XCTAssertNil(next(1, .up))
+        XCTAssertEqual(next(4, .up), 1)
+        XCTAssertEqual(next(5, .down), 7, "the last row is shorter")
+        XCTAssertNil(next(6, .down))
+        XCTAssertNil(next(7, .right))
+        XCTAssertEqual(CardGrid.columns(width: 1000, card: 168, gap: 18), 5)
+        XCTAssertEqual(CardGrid.columns(width: 100, card: 168, gap: 18), 1)
     }
 
     @MainActor
     func testAWalkWithTheKeyboard() async {
         let model = AppModel()
         model.startSample()
+        model.columns = [.games: 4, .achievements: 2]
         XCTAssertEqual(model.game?.name, "Night Mail")
-        XCTAssertTrue(model.handle(.down))
+        XCTAssertTrue(model.handle(.right))
         XCTAssertEqual(model.game?.name, "Depth 400")
+        XCTAssertTrue(model.handle(.down))
+        XCTAssertEqual(model.game?.name, "Moth Season")
+        XCTAssertTrue(model.handle(.open))
+        XCTAssertEqual(model.screen, .game)
         XCTAssertTrue(model.handle(.achievements))
         XCTAssertEqual(model.screen, .achievements)
-        XCTAssertTrue(model.handle(.back))
-        XCTAssertEqual(model.screen, .library)
 
-        XCTAssertTrue(model.handle(.panel))
-        model.query = "moth"
-        XCTAssertEqual(model.rows.map(\.title), ["Moth Season", "Moth and Lamp"])
-        XCTAssertTrue(model.handle(.down))
+        let first = model.achievement
+        XCTAssertNotNil(first)
         XCTAssertTrue(model.handle(.open))
-        XCTAssertEqual(model.screen, .store)
-        XCTAssertEqual(model.hit?.name, "Moth and Lamp")
-        XCTAssertFalse(model.panelOpen)
-        XCTAssertEqual(model.actionTitle, "Buy in Steam")
+        XCTAssertTrue(model.closeUp)
+        XCTAssertTrue(model.handle(.right))
+        XCTAssertNotEqual(model.achievement, first)
+        for screen in [Screen.achievements, .game, .library] {
+            XCTAssertTrue(model.handle(.back))
+            XCTAssertEqual(model.screen, screen)
+        }
+        XCTAssertFalse(model.closeUp)
 
         XCTAssertTrue(model.handle(.panel))
         model.query = "low"
         XCTAssertTrue(model.handle(.play))
         XCTAssertEqual(model.status, "Starting Low Moon")
+    }
+
+    @MainActor
+    func testTheWishlistWithTheKeyboard() async {
+        let model = AppModel()
+        model.startSample()
+        model.columns = [.games: 4, .wishes: 2]
+        XCTAssertFalse(model.handle(.wish), "W does nothing on an own game")
+        XCTAssertTrue(model.handle(.down)) // eight games in two rows
+        XCTAssertTrue(model.handle(.right))
+        XCTAssertTrue(model.handle(.right))
+        XCTAssertEqual(model.game?.name, "Spare Key")
+        XCTAssertTrue(model.handle(.down))
+        XCTAssertTrue(model.onWishes)
+        XCTAssertEqual(model.hit?.name, "Moth and Lamp", "the closest one below")
+        XCTAssertTrue(model.handle(.left))
+        XCTAssertEqual(model.hit?.name, "Moon Post")
+        XCTAssertTrue(model.handle(.up))
+        XCTAssertFalse(model.onWishes)
+        XCTAssertEqual(model.game?.name, "Slow Train North")
+        XCTAssertTrue(model.handle(.down))
+        XCTAssertTrue(model.handle(.wish))
+        XCTAssertEqual(model.wishlist.map(\.name), ["Moth and Lamp"])
+        XCTAssertEqual(model.hit?.name, "Moth and Lamp", "the next card is chosen")
+
+        XCTAssertTrue(model.handle(.panel))
+        model.query = "signal"
+        XCTAssertEqual(model.rows.first?.note, "Store, 320 ₴")
+        XCTAssertTrue(model.handle(.achievements)) // ⌥↩
+        XCTAssertEqual(model.rows.first?.note, "Wishlist, 320 ₴")
+        XCTAssertTrue(model.handle(.open))
+        XCTAssertEqual(model.screen, .page)
+        XCTAssertEqual(model.actionTitle, "Buy in Steam")
+        XCTAssertTrue(model.handle(.wish))
+        XCTAssertFalse(model.wishes(19))
+        XCTAssertEqual(model.hit?.name, "Signal Keeper", "its page stays open")
+        XCTAssertTrue(model.handle(.back))
+        XCTAssertEqual(model.screen, .library)
+        XCTAssertTrue(model.handle(.down))
+        XCTAssertTrue(model.handle(.up))
+    }
+
+    // MARK: the wishlist
+
+    func testWishlistAnswers() throws {
+        XCTAssertEqual(try CatalogAPI.readWishlist(data(#"{"response":{"items":[{"appid":7,"priority":0,"date_added":1},{"appid":9}]}}"#)), [7, 9])
+        XCTAssertEqual(try CatalogAPI.readWishlist(data(#"{"response":{}}"#)), [])
+    }
+
+    func testCatalogReadsNumbersAsTextToo() throws {
+        let items = try CatalogAPI.readItems(data("""
+        {"response":{"store_items":[
+          {"appid":7,"success":1,"name":"Seven","platforms":{"windows":true,"mac":true},
+           "assets":{"asset_url_format":"steam/apps/7/${FILENAME}?t=1","header":"h.jpg","library_capsule":"ab/c.jpg"},
+           "best_purchase_option":{"final_price_in_cents":"3300","original_price_in_cents":16500,"discount_pct":80}},
+          {"appid":8,"name":"Eight","is_free":true},{"appid":9,"success":15}]}}
+        """), currency: "UAH")
+        XCTAssertEqual(Format.price(items[7]?.hit.price), "33 ₴")
+        XCTAssertEqual(Format.discount(items[7]?.hit.price), 80)
+        XCTAssertEqual(items[7]?.cover?.absoluteString, "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/7/ab/c.jpg?t=1")
+        XCTAssertEqual(Format.price(items[8]?.hit.price), "Free")
+        XCTAssertNil(items[9])
+    }
+
+    func testWhoIsSignedIn() {
+        let body = Data(#"{"sub":"76561190000000002","exp":1800000000}"#.utf8).base64EncodedString().replacingOccurrences(of: "=", with: "")
+        let cookie = SessionCookie("76561190000000002%7C%7Chead.\(body).sign")
+        XCTAssertEqual(cookie?.account, "76561190000000002")
+        XCTAssertEqual(cookie?.works(now: Date(timeIntervalSince1970: 1_799_990_000)), true)
+        XCTAssertEqual(cookie?.works(now: Date(timeIntervalSince1970: 1_800_000_000)), false)
+        XCTAssertNil(SessionCookie("deleted"))
+        XCTAssertNil(SessionCookie("76561190000000002%7C%7Cnot-a-token"))
+    }
+
+    func testDiscountsComeFirst() {
+        func wish(_ name: String, _ initial: Int, _ final: Int) -> StoreHit {
+            StoreHit(id: final, name: name, price: Price(currency: "UAH", initial: initial, final: final), image: nil, mac: true)
+        }
+        let sorted = AppModel.sorted([wish("B", 100, 100), wish("A", 200, 200), wish("C", 100, 50), wish("D", 100, 20)])
+        XCTAssertEqual(sorted.map(\.name), ["D", "C", "A", "B"])
     }
 
     // MARK: texts, search, dots

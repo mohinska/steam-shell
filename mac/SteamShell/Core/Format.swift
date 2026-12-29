@@ -38,6 +38,16 @@ enum Format {
         date.formatted(.dateTime.day().month(.abbreviated).year().locale(Locale(identifier: "en_GB")))
     }
 
+    static func moment(_ date: Date) -> String {
+        date.formatted(.dateTime.day().month(.wide).year().hour().minute().locale(Locale(identifier: "en_GB")))
+    }
+
+    /// 80 for a price cut to a fifth, 0 without a discount
+    static func discount(_ price: Price?) -> Int {
+        guard let price, price.initial > price.final, price.initial > 0 else { return 0 }
+        return Int((Double(price.initial - price.final) * 100 / Double(price.initial)).rounded())
+    }
+
     static func share(_ percent: Double?) -> String {
         guard let percent else { return "" }
         return percent < 10 ? String(format: "%.1f%%", percent) : String(format: "%.0f%%", percent)

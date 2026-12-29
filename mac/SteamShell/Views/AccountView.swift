@@ -23,6 +23,11 @@ struct AccountView: View {
                     line("Steam Web API key", model.sample ? "Not connected, these are sample games" : "Kept in the macOS Keychain") {
                         SmallButton(title: model.sample ? "Connect" : "Replace") { model.changeKey() }
                     }
+                    if !model.sample {
+                        line("Sign-in to the store", model.signedIn ? "The app can change your wishlist" : "Needed only to change your wishlist") {
+                            SmallButton(title: model.signedIn ? "Sign out" : "Sign in") { model.signedIn ? model.signOut() : model.signIn() }
+                        }
+                    }
                     line("Global shortcut", "Shows and hides the app from anywhere") {
                         Picker("Global shortcut", selection: $model.hotKey) { ForEach(HotKey.Choice.allCases) { Text($0.rawValue).tag($0) } }
                     }

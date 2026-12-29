@@ -82,5 +82,7 @@ struct StorePage: Hashable, Sendable {
     let released: String
     let achievements: Int?
     let header: URL?
-    let screenshots: [URL]
+    let photos: [Photo]
+
+    struct Photo: Hashable, Sendable { let small: URL, full: URL }
 }

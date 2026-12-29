@@ -30,22 +30,30 @@ enum SteamClient {
         }
         var ids: Set<Int> = []
         for library in libraries {
-            let names = (try? FileManager.default.contentsOfDirectory(atPath: library.appending(path: "steamapps").path())) ?? []
-            for name in names where name.hasPrefix("appmanifest_") && name.hasSuffix(".acf") {
-                if let id = Int(name.dropFirst("appmanifest_".count).dropLast(".acf".count)) { ids.insert(id) }
+            let folder = library.appending(path: "steamapps")
+            let files = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
+            for file in files where file.lastPathComponent.hasPrefix("appmanifest_") && file.pathExtension == "acf" {
+                guard let text = try? String(contentsOf: file, encoding: .utf8) else { continue }
+                let state = KeyValues.parse(text)["AppState"]
+                // 4 means that the game can be played, also while an update waits
+                if let id = state?["appid"]?.text.flatMap(Int.init), let flags = state?["StateFlags"]?.text.flatMap(Int.init), flags & 4 != 0 {
+                    ids.insert(id)
+                }
             }
         }
         return ids
     }
 
     enum Request {
-        case play(Int), install(Int), store(Int), account
+        case play(Int), install(Int), store(Int), achievements(Int, account: String), account
 
         var url: URL {
             switch self {
             case .play(let id): URL(string: "steam://rungameid/\(id)")!
             case .install(let id): URL(string: "steam://install/\(id)")!
             case .store(let id): URL(string: "steam://store/\(id)")!
+            case .achievements(let id, let account):
+                URL(string: "steam://openurl/https://steamcommunity.com/profiles/\(account)/stats/\(id)/achievements")!
             case .account: URL(string: "steam://settings/account")!
             }
         }
@@ -61,7 +69,14 @@ enum SteamClient {
         let config = NSWorkspace.OpenConfiguration()
         if request.quiet, quietly {
             config.activates = false
-            config.arguments = ["-silent"] // only matters when Steam is not running yet
+            if NSRunningApplication.runningApplications(withBundleIdentifier: bundle).isEmpty {
+                // games need Steam for the purchase, the hours and achievements, but nobody has to see it
+                let start = NSWorkspace.OpenConfiguration()
+                start.activates = false
+                start.hides = true
+                start.arguments = ["-silent"]
+                _ = try? await NSWorkspace.shared.openApplication(at: app, configuration: start)
+            }
         }
         return (try? await NSWorkspace.shared.open([request.url], withApplicationAt: app, configuration: config)) != nil
     }
