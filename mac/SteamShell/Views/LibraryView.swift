@@ -115,7 +115,10 @@ struct GameView: View {
                     .padding(.horizontal, 4)
                     HStack(alignment: .top, spacing: Look.gap) {
                         achievements.frame(maxWidth: 640)
-                        if let page = model.pages[game.id] { DetailsCard(page: page, gameId: game.id).frame(width: 250) }
+                        if let page = model.pages[game.id] { DetailsCard(page: page, gameId: game.id).id(game.id).frame(width: 250) }
+                    }
+                    if let page = model.pages[game.id], !page.dlc.isEmpty {
+                        DLCCard(model: model, page: page).id(game.id).frame(maxWidth: 640)
                     }
                     if let needs = model.pages[game.id]?.requirements, !needs.systems.isEmpty {
                         RequirementsCard(requirements: needs).id(game.id).frame(maxWidth: 640)

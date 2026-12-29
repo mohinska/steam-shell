@@ -93,6 +93,9 @@ final class CoreTests: XCTestCase {
         let page = try StoreAPI.readPage(data("""
         {"7":{"success":true,"data":{"name":"N","short_description":"You &amp; <b>me</b> &quot;now&quot;","header_image":"https://x.y/h.jpg",
          "price_overview":{"currency":"UAH","initial":100,"final":100,"discount_percent":0},"platforms":{"windows":true,"mac":false,"linux":true},
+         "controller_support":"full","dlc":[8,9],"categories":[{"id":2,"description":"Single-player"},{"id":1,"description":"Multi-player"},
+           {"id":9,"description":"Co-op"},{"id":38,"description":"Online Co-op"},{"id":22,"description":"Steam Achievements"}],
+         "supported_languages":"English<strong>*</strong>, Ukrainian, Spanish - Spain<br><strong>*</strong>languages with full audio support",
          "website":"https://www.seven.net","developers":["Us"],"publishers":["Them","Others"],
          "mac_requirements":{"minimum":"<ul><li><strong>OS:</strong> 10.15</li></ul>"},"linux_requirements":[],
          "pc_requirements":{"minimum":"<strong>Minimum:</strong><br><ul class='bb_ul'><li><strong>OS *:</strong> Windows&reg; 10<br></li><li>Needs a gamepad<br></li></ul>"},
@@ -103,6 +106,10 @@ final class CoreTests: XCTestCase {
         XCTAssertEqual(page.genres, ["Indie"])
         XCTAssertEqual(page.developers + page.publishers, ["Us", "Them", "Others"])
         XCTAssertEqual(page.links.map(\.name), ["Website"])
+        XCTAssertEqual(page.modes, ["Single-player", "Online Co-op"])
+        XCTAssertEqual(page.controller, "Full support")
+        XCTAssertEqual(page.languages, [.init(name: "English", voiced: true), .init(name: "Ukrainian", voiced: false), .init(name: "Spanish - Spain", voiced: false)])
+        XCTAssertEqual(page.dlcIds, [8, 9])
         XCTAssertEqual(try JSONDecoder().decode(StorePage.self, from: JSONEncoder().encode(page)), page, "it is kept on disk")
         XCTAssertEqual(page.platforms.names, "Windows, Linux")
         XCTAssertEqual(page.requirements.systems.map(\.name), ["Windows"], "not for a system without the game, nor an empty one")
@@ -274,6 +281,23 @@ final class CoreTests: XCTestCase {
         XCTAssertEqual(model.screen, .library)
         XCTAssertTrue(model.handle(.down))
         XCTAssertTrue(model.handle(.up))
+    }
+
+    @MainActor
+    func testTheWayBackFromAnAddition() async throws {
+        let model = AppModel()
+        model.startSample()
+        model.open(game: 9)
+        let addition = try XCTUnwrap(model.pages[9]?.dlc.first)
+        model.open(dlc: addition)
+        XCTAssertEqual(model.screen, .page)
+        XCTAssertEqual(model.hit, addition)
+        XCTAssertEqual(model.backTitle, "Depth 400")
+        XCTAssertTrue(model.handle(.back))
+        XCTAssertEqual(model.screen, .game)
+        XCTAssertEqual(model.gameId, 9)
+        XCTAssertTrue(model.handle(.back))
+        XCTAssertEqual(model.screen, .library)
     }
 
     // MARK: the wishlist

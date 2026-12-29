@@ -70,6 +70,9 @@ enum SampleData {
 
     private static func page(_ id: Int, _ name: String, _ price: Int, _ about: String, _ genre: String, _ achievements: Int) -> StorePage {
         StorePage(id: id, name: name, about: about, price: Price(currency: "UAH", initial: price, final: price), free: false,
-                  platforms: Platforms(mac: true, windows: true), requirements: requirements, genres: [genre], developers: ["Sample Studio"], publishers: ["Sample Studio"], released: "1 Dec, 2026", achievements: achievements, header: nil, photos: [], links: [GameLink("https://example.com", name: "Website")].compactMap { $0 })
+                  platforms: Platforms(mac: true, windows: true), requirements: requirements, genres: [genre], developers: ["Sample Studio"], publishers: ["Sample Studio"], released: "1 Dec, 2026", achievements: achievements, header: nil, photos: [], links: [GameLink("https://example.com", name: "Website")].compactMap { $0 },
+                  modes: ["Single-player", "Online Co-op"], controller: "Full support",
+                  languages: [Language(name: "English", voiced: true), Language(name: "Ukrainian", voiced: false)], dlcIds: [],
+                  dlc: [StoreHit(id: id + 1000, name: name + ": Soundtrack", price: Price(currency: "UAH", initial: 9900, final: 9900), image: nil, mac: true)])
     }
 }

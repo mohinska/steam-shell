@@ -4,6 +4,7 @@ import SwiftUI
 struct DetailsCard: View {
     let page: StorePage
     let gameId: Int
+    @State private var languagesOpen = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -13,6 +14,9 @@ struct DetailsCard: View {
             // small studios publish their own games, once is enough
             if page.publishers != page.developers { fact("Publisher", page.publishers) }
             fact("Released", [page.released])
+            fact("Ways to play", page.modes)
+            fact("Controller", [page.controller])
+            if !page.languages.isEmpty { languages }
             Divider()
             VStack(alignment: .leading, spacing: 2) {
                 ForEach(page.links, id: \.self) { link($0.name, $0.url) }
@@ -23,6 +27,34 @@ struct DetailsCard: View {
             }
         }
         .card()
+    }
+
+    /// folded until asked for, some games have thirty
+    private var languages: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Button { languagesOpen.toggle() } label: {
+                HStack(spacing: 6) {
+                    Text("Languages").fontWeight(.semibold)
+                    Text("\(page.languages.count)").foregroundStyle(.secondary).monospacedDigit()
+                    Spacer(minLength: 4)
+                    Image(systemName: languagesOpen ? "chevron.up" : "chevron.down").font(.system(size: 11, weight: .semibold)).foregroundStyle(.secondary)
+                }
+                .frame(height: 28)
+            }
+            .buttonStyle(PressStyle())
+            .accessibilityLabel(languagesOpen ? "Hide languages" : "Show \(page.languages.count) languages")
+            if languagesOpen {
+                ForEach(page.languages, id: \.self) { language in
+                    HStack(spacing: 6) {
+                        Text(language.name)
+                        Spacer(minLength: 4)
+                        if language.voiced {
+                            Image(systemName: "speaker.wave.2.fill").font(.system(size: 11)).foregroundStyle(.secondary).help("Voiced").accessibilityLabel("Voiced")
+                        }
+                    }
+                }
+            }
+        }
     }
 
     @ViewBuilder private func fact(_ name: String, _ values: [String]) -> some View {
@@ -47,5 +79,40 @@ struct DetailsCard: View {
         }
         .foregroundStyle(.primary)
         .help(url.host() ?? "")
+    }
+}
+
+/// Additions to the game; each opens its own page.
+struct DLCCard: View {
+    let model: AppModel
+    let page: StorePage
+    @State private var all = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 10) {
+                Text("DLC").font(.system(size: 16, weight: .bold))
+                Text("\(max(page.dlcIds.count, page.dlc.count))").foregroundStyle(.secondary).monospacedDigit()
+                Spacer()
+                if page.dlc.count > 5 { SmallButton(title: all ? "Show less" : "Show all") { all.toggle() } }
+            }
+            .frame(minHeight: 30)
+            .padding(.bottom, 8)
+            ForEach(all ? page.dlc : Array(page.dlc.prefix(5))) { item in
+                Divider()
+                Button { model.open(dlc: item) } label: {
+                    HStack(spacing: 14) {
+                        Text(item.name).fontWeight(.semibold).lineLimit(1)
+                        Spacer(minLength: 8)
+                        if model.wishes(item.id) { Image(systemName: "heart.fill").foregroundStyle(.secondary).accessibilityLabel("In the wishlist") }
+                        if Format.discount(item.price) > 0 { Text("−\(Format.discount(item.price))%").fontWeight(.semibold) }
+                        Text(Format.price(item.price)).foregroundStyle(.secondary).monospacedDigit()
+                    }
+                    .frame(height: 44)
+                }
+                .buttonStyle(PressStyle())
+            }
+        }
+        .card()
     }
 }

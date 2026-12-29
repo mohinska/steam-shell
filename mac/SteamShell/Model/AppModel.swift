@@ -69,6 +69,9 @@ final class AppModel {
     private(set) var storeProblem: String?
     /// which photo of the page is shown over the whole window
     private(set) var photo: Int?
+    private enum Place { case game(Int), page(Int) }
+    /// the way to the page that is open, when it was reached from another one
+    private var cameFrom: [Place] = []
 
     private(set) var panelOpen = false
     var query = "" { didSet { if query != oldValue { queryChanged() } } }
@@ -382,6 +385,12 @@ final class AppModel {
         async let links = try? CatalogAPI(region: region).links(id)
         var page = try await StoreAPI(region: region).page(id)
         for link in await links ?? [] where !page.links.contains(where: { $0.url == link.url }) { page.links.append(link) }
+        // some games have hundreds
+        let ids = Array(page.dlcIds.prefix(40))
+        if !ids.isEmpty {
+            let found = (try? await CatalogAPI(region: region).items(ids)) ?? [:]
+            page.dlc = ids.compactMap { found[$0]?.hit }
+        }
         return page
     }
 
@@ -511,6 +520,7 @@ final class AppModel {
     func open(game id: Int) {
         gameId = id
         onWishes = false
+        cameFrom = []
         screen = .game
         showGame()
     }
@@ -518,8 +528,38 @@ final class AppModel {
     func open(hit id: Int) {
         hitId = id
         onWishes = wishes(id)
+        cameFrom = []
+        photo = nil
         screen = .page
         showHit()
+    }
+
+    /// Opens an addition to the game that is open; Esc leads back to that game.
+    func open(dlc hit: StoreHit) {
+        let from = screen == .game ? gameId.map { Place.game($0) } : hitId.map { Place.page($0) }
+        if !hits.contains(where: { $0.id == hit.id }) { hits.append(hit) }
+        open(hit: hit.id)
+        cameFrom = from.map { cameFrom + [$0] } ?? []
+    }
+
+    /// The name on the button that leads back.
+    var backTitle: String {
+        switch cameFrom.last {
+        case .game(let id): games.first { $0.id == id }?.name ?? "Library"
+        case .page(let id): storeCards.first { $0.id == id }?.name ?? "Library"
+        case nil: "Library"
+        }
+    }
+
+    func leavePage() {
+        guard let place = cameFrom.popLast() else { return go(.library) }
+        let rest = cameFrom
+        photo = nil
+        switch place {
+        case .game(let id): open(game: id)
+        case .page(let id): open(hit: id)
+        }
+        cameFrom = rest
     }
 
     func openAchievements() {
@@ -545,6 +585,7 @@ final class AppModel {
         panelOpen = false
         closeUp = false
         photo = nil
+        cameFrom = []
         screen = next
         if inStore {
             showHit()
@@ -558,7 +599,8 @@ final class AppModel {
         if photo != nil { return closePhoto() }
         switch screen {
         case .achievements: go(.game)
-        case .game, .page, .account: go(.library)
+        case .page: leavePage()
+        case .game, .account: go(.library)
         case .library: break
         }
     }

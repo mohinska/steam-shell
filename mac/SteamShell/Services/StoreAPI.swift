@@ -55,6 +55,8 @@ struct StoreAPI: Sendable {
             let name: String
             let short_description: String?, header_image: String?, is_free: Bool?, price_overview: Price?
             let platforms: [String: Bool]?, genres: [Genre]?, screenshots: [Shot]?, release_date: Release?, achievements: Count?
+            struct Category: Decodable { let id: Int, description: String }
+            let categories: [Category]?, controller_support: String?, supported_languages: String?, dlc: [Int]?
             let website: String?, developers: [String]?, publishers: [String]?
             let mac_requirements: Needs?, pc_requirements: Needs?, linux_requirements: Needs?
         }
@@ -69,6 +71,7 @@ struct StoreAPI: Sendable {
             let system = Requirements.System(name: name, minimum: Requirements.lines(needs.minimum), recommended: Requirements.lines(needs.recommended))
             return system.minimum.isEmpty && system.recommended.isEmpty ? nil : system
         }
+        let categories = (body.categories ?? []).map { (id: $0.id, name: $0.description) }
         return StorePage(
             id: id, name: body.name, about: Format.plain(body.short_description ?? ""), price: body.price_overview,
             free: body.is_free ?? false,
@@ -79,6 +82,8 @@ struct StoreAPI: Sendable {
             photos: (body.screenshots ?? []).compactMap { shot in
                 URL(string: shot.path_thumbnail).map { StorePage.Photo(small: $0, full: shot.path_full.flatMap(URL.init(string:)) ?? $0) }
             },
-            links: [body.website.flatMap { GameLink($0, name: "Website") }].compactMap { $0 })
+            links: [body.website.flatMap { GameLink($0, name: "Website") }].compactMap { $0 },
+            modes: Features.modes(categories), controller: Features.controller(categories, field: body.controller_support),
+            languages: Language.list(body.supported_languages ?? ""), dlcIds: body.dlc ?? [])
     }
 }

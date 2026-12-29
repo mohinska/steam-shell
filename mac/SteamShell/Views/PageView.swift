@@ -9,7 +9,7 @@ struct PageView: View {
             let page = model.pages[hit.id]
             ScrollView {
                 VStack(alignment: .leading, spacing: Look.gap) {
-                    BackButton(title: "Library") { model.go(.library) }
+                    BackButton(title: model.backTitle) { model.leavePage() }
                     DotPicture(image: model.art).frame(height: 264)
                     HStack(spacing: 24) {
                         VStack(alignment: .leading, spacing: 4) {
@@ -31,9 +31,10 @@ struct PageView: View {
                         HStack(alignment: .top, spacing: Look.gap) {
                             VStack(spacing: Look.gap) {
                                 about(page)
+                                if !page.dlc.isEmpty { DLCCard(model: model, page: page).id(page.id) }
                                 if !page.requirements.systems.isEmpty { RequirementsCard(requirements: page.requirements).id(page.id) }
                             }
-                            DetailsCard(page: page, gameId: page.id).frame(width: 250)
+                            DetailsCard(page: page, gameId: page.id).id(page.id).frame(width: 250)
                         }
                     } else {
                         Text(model.storeProblem ?? "Loading the page").foregroundStyle(.secondary).card()

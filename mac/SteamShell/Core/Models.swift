@@ -115,6 +115,12 @@ struct StorePage: Codable, Hashable, Sendable {
     let header: URL?
     let photos: [Photo]
     var links: [GameLink]
+    let modes: [String]
+    let controller: String
+    let languages: [Language]
+    let dlcIds: [Int]
+    /// asked after the page itself
+    var dlc: [StoreHit] = []
 
     struct Photo: Codable, Hashable, Sendable { let small: URL, full: URL }
 }
