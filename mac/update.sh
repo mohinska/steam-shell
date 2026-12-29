@@ -12,7 +12,8 @@ if [ -d /Applications/Xcode.app ]; then
   export DEVELOPER_DIR="${DEVELOPER_DIR:-/Applications/Xcode.app/Contents/Developer}"
 fi
 
-run() { xcodebuild -quiet -project "$HERE/SteamShell.xcodeproj" -scheme SteamShell -destination 'platform=macOS' -derivedDataPath "$BUILD" "$@"; }
+# only for the processor of this Mac: a build for Intel too would take twice as long
+run() { xcodebuild -quiet -project "$HERE/SteamShell.xcodeproj" -scheme SteamShell -destination "platform=macOS,arch=$(uname -m)" -derivedDataPath "$BUILD" "$@"; }
 
 case "${1:-app}" in
 app)
