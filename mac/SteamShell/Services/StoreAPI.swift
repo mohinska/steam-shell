@@ -15,6 +15,13 @@ struct StoreAPI: Sendable {
         try Self.readPage(await get("appdetails", ["appids": "\(id)"]), id: id)
     }
 
+    /// The page "Similar items" of a game. It is meant for people, so only the numbers of the games are read from it.
+    func similar(_ id: Int) async throws -> [Int] {
+        var url = URL(string: "https://store.steampowered.com/recommended/morelike/app/\(id)/")!
+        url.append(queryItems: [URLQueryItem(name: "l", value: "english"), URLQueryItem(name: "cc", value: region)])
+        return Discover.ids(in: String(decoding: try await Web.data(url), as: UTF8.self), without: id)
+    }
+
     private func get(_ path: String, _ query: [String: String]) async throws -> Data {
         var url = Self.base.appending(path: path + "/")
         url.append(queryItems: (query.merging(["l": "english", "cc": region]) { first, _ in first })

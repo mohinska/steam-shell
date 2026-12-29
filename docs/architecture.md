@@ -17,7 +17,8 @@ mac/SteamShellTests      tests of the logic, with recorded answers; never the ne
 - **Few requests.** The counts in the list need one request per game, and only for games played since the last sync, four at a time. Pictures and shares of achievements are loaded when a game is opened.
 - **Keys by place, not by letter.** `Shortcut.swift` looks at key codes, so `J` works in the Ukrainian layout.
 - **No sandbox.** The app reads Steam's files in `~/Library/Application Support/Steam` to know the account and what is installed. It never writes there.
-- **No store screen.** `⌘K` finds games of the store and opens their page, and the wishlist is in the library.
+- **No store screen.** `⌘K` and Discover lead to the pages of the store, and the wishlist is in the library.
 - **A sign-in only for the wishlist.** The key of the Web API may not change a wishlist. The person signs in on Steam's own page in a web view (`SteamSession.swift`); the app does not see the password. The session stays in the web storage of the app, goes only to the store, and "Sign out" in Account deletes it. It lasts a day; Steam renews it if "Remember me" was ticked.
 - **Steam starts hidden.** Games need it for the purchase, hours and achievements, so it runs in the background without a window.
+- **Discover goes by the wishlist.** Steam names games similar to each saved one (up to 12); the app counts how often a game comes up and how high. While fewer than four are saved, the most played games help. It looks again when the wishlist changes, or after a day.
 - **Signed for this Mac only.** No Apple account is needed; the app cannot be given to others like this.

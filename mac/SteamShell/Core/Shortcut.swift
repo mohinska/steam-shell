@@ -3,7 +3,7 @@ import Foundation
 /// What a key press means. Keys are told apart by their place on the keyboard, not by the letter,
 /// so everything works in the Ukrainian layout too.
 enum Shortcut: Equatable {
-    case panel, library, account
+    case panel, library, discover, account
     case up, down, left, right, open, play, achievements, wish, back, refresh
 
     struct Press {
@@ -18,7 +18,7 @@ enum Shortcut: Equatable {
     }
 
     private enum Key {
-        static let a: UInt16 = 0, r: UInt16 = 15, one: UInt16 = 18, two: UInt16 = 19
+        static let a: UInt16 = 0, r: UInt16 = 15, one: UInt16 = 18, two: UInt16 = 19, three: UInt16 = 20
         static let enter: Set<UInt16> = [36, 76]
         static let h: UInt16 = 4, l: UInt16 = 37, left: UInt16 = 123, right: UInt16 = 124, w: UInt16 = 13
         static let j: UInt16 = 38, k: UInt16 = 40, escape: UInt16 = 53, down: UInt16 = 125, up: UInt16 = 126
@@ -31,7 +31,8 @@ enum Shortcut: Equatable {
             switch press.key {
             case Key.k: return .panel
             case Key.one: return .library
-            case Key.two: return .account
+            case Key.two: return .discover
+            case Key.three: return .account
             case Key.r: return .refresh
             case let key where Key.enter.contains(key): return .play
             default: return nil

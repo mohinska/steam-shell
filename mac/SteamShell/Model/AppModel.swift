@@ -4,10 +4,10 @@ import ServiceManagement
 
 /// `library` has the cards: the games and the wishlist below. `game` is one of the own games, `page` one of the store,
 /// `mac` one that is on this Mac without Steam.
-enum Screen: Hashable { case library, game, achievements, page, mac, account }
+enum Screen: Hashable { case library, game, achievements, page, mac, discover, account }
 
 /// Groups of cards; the first three lie one below the other in the library.
-enum CardGroup: String, Hashable { case games, mac, wishes, achievements }
+enum CardGroup: String, Hashable { case games, mac, wishes, achievements, discover }
 
 enum AchievementFilter: String, CaseIterable { case all = "All", unlocked = "Unlocked", left = "Left" }
 
@@ -90,7 +90,7 @@ final class AppModel {
     private(set) var storeProblem: String?
     /// which photo of the page is shown over the whole window
     private(set) var photo: Int?
-    private enum Place { case game(Int), page(Int) }
+    private enum Place { case game(Int), page(Int), discover }
     /// the way to the page that is open, when it was reached from another one
     private var cameFrom: [Place] = []
 
@@ -116,9 +116,20 @@ final class AppModel {
     var game: Game? { games.first { $0.id == gameId } }
     var hit: StoreHit? { storeCards.first { $0.id == hitId } }
     /// the wishlist, then what was found, each game once
-    private var storeCards: [StoreHit] { wishlist + hits.filter { !wishes($0.id) } }
+    private var storeCards: [StoreHit] {
+        var seen: Set<Int> = []
+        return (wishlist + hits + discovered.map(\.hit)).filter { seen.insert($0.id).inserted }
+    }
+
+    private(set) var discovered: [Discover.Found] = []
+    private(set) var discovering = false
+    private(set) var discoverProblem: String?
+    var shownDiscoveries: [Discover.Found] { onlyMac ? discovered.filter(\.hit.mac) : discovered }
+    /// what the last search went by, and when it was
+    private var discoveredFor: [Int] = []
+    private var discoveredAt: Date = .distantPast
     /// what is chosen is a game of the store
-    var inStore: Bool { screen == .page || (screen == .library && onWishes) }
+    var inStore: Bool { screen == .page || screen == .discover || (screen == .library && onWishes) }
     var achievement: Achievement? { self.set?.items.first { $0.id == achievementId } }
     var shownAchievements: [Achievement] {
         guard let set else { return [] }
@@ -135,6 +146,13 @@ final class AppModel {
 
     var theme: Theme { didSet { settings.set(theme.rawValue, forKey: "theme"); applyTheme() } }
     var region: String { didSet { settings.set(region, forKey: "region"); regionChanged() } }
+    /// Discover shows only games that run on a Mac
+    var onlyMac: Bool {
+        didSet {
+            settings.set(onlyMac, forKey: "onlyMac")
+            if screen == .discover, !shownDiscoveries.contains(where: { $0.id == hitId }) { hitId = shownDiscoveries.first?.id }
+        }
+    }
     var quietSteam: Bool { didSet { settings.set(quietSteam, forKey: "quietSteam") } }
     var hotKey: HotKey.Choice {
         didSet {
@@ -174,6 +192,7 @@ final class AppModel {
         let settings = UserDefaults.standard
         theme = Theme(rawValue: settings.string(forKey: "theme") ?? "") ?? .system
         region = settings.string(forKey: "region") ?? "UA"
+        onlyMac = settings.bool(forKey: "onlyMac")
         quietSteam = settings.object(forKey: "quietSteam") as? Bool ?? true
         folded = Set((settings.stringArray(forKey: "folded") ?? []).compactMap(CardGroup.init))
         hotKey = HotKey.Choice(rawValue: settings.string(forKey: "hotKey") ?? "") ?? .controlOptionS
@@ -266,6 +285,7 @@ final class AppModel {
     private func open(account: String, key: String) {
         if sample {
             (sample, games, achievements, hits, wishlist, pages, hitId, gameId) = (false, [], [:], [], [], [:], nil, nil)
+            discovered = []
         }
         connected = true
         api = SteamAPI(key: key, steamId: account)
@@ -274,6 +294,7 @@ final class AppModel {
         profile = cache.read(Profile.self, "profile")
         achievements = cache.read([Int: AchievementSet].self, "achievements") ?? [:]
         wishlist = cache.read([StoreHit].self, "wishlist") ?? []
+        if let saved = cache.read(SavedDiscoveries.self, "discover") { (discovered, discoveredFor, discoveredAt) = (saved.found, saved.seeds, saved.date) }
         macPages = cache.read([String: AppStorePage].self, "appstore") ?? [:]
         pages = cache.read([Int: StorePage].self, "pages") ?? [:]
         covers = cache.read([Int: URL].self, "covers") ?? [:]
@@ -447,6 +468,56 @@ final class AppModel {
         }
     }
 
+    // MARK: discover
+
+    private struct SavedDiscoveries: Codable { let found: [Discover.Found], seeds: [Int], date: Date }
+
+    /// Looks again when the saved games have changed, but not within ten minutes, or after a day.
+    func discover(again: Bool = false) {
+        if sample {
+            discovered = SampleData.discoveries
+            return
+        }
+        let seeds = Discover.seeds(wishlist: wishlist, games: games)
+        guard !seeds.isEmpty, !discovering else { return }
+        let ids = seeds.map(\.id).sorted()
+        let age = Date.now.timeIntervalSince(discoveredAt)
+        // not after every game saved right here, or the cards would jump under the hand
+        guard again || age > 86400 || (ids != discoveredFor && age > 600) else { return }
+        discovering = true
+        discoverProblem = nil
+        let store = StoreAPI(region: region), catalog = CatalogAPI(region: region)
+        Task {
+            defer { discovering = false }
+            var similar: [(seed: Discover.Seed, ids: [Int])] = []
+            for start in stride(from: 0, to: seeds.count, by: 3) { // a few at once, the store does not like haste
+                await withTaskGroup(of: (Int, [Int]).self) { group in
+                    for index in start..<min(start + 3, seeds.count) {
+                        group.addTask { (index, (try? await store.similar(seeds[index].id)) ?? []) }
+                    }
+                    for await (index, found) in group where !found.isEmpty { similar.append((seeds[index], found)) }
+                }
+            }
+            guard !similar.isEmpty else { discoverProblem = "Steam did not answer"; return }
+            similar.sort { first, second in seeds.firstIndex(of: first.seed)! < seeds.firstIndex(of: second.seed)! }
+            let matches = Discover.rank(similar, without: Set(games.map(\.id) + wishlist.map(\.id) + ids)).prefix(80)
+            guard let items = try? await catalog.items(matches.map(\.id)), !items.isEmpty else {
+                discoverProblem = "Steam did not answer"
+                return
+            }
+            discovered = matches.compactMap { match in items[match.id].map { Discover.Found(hit: $0.hit, because: match.because) } }
+            discoveredFor = ids
+            discoveredAt = .now
+            cache?.write(SavedDiscoveries(found: discovered, seeds: ids, date: discoveredAt), "discover")
+            if screen == .discover, !shownDiscoveries.contains(where: { $0.id == hitId }) { hitId = shownDiscoveries.first?.id }
+        }
+    }
+
+    func open(discovered id: Int) {
+        open(hit: id)
+        cameFrom = [.discover]
+    }
+
     // MARK: games of this Mac
 
     private func findMacGames() async {
@@ -546,6 +617,7 @@ final class AppModel {
         pages = pages.filter { owns($0.key) }
         hits = []
         Task { await syncWishlist() }
+        discoveredAt = .distantPast // the prices are of another country now
     }
 
     func owns(_ id: Int) -> Bool { games.contains { $0.id == id } }
@@ -570,7 +642,8 @@ final class AppModel {
         }
         let commands: [PanelRow] = [
             PanelRow(kind: .screen(.library), title: "Open library", note: "⌘1"),
-            PanelRow(kind: .screen(.account), title: "Open account", note: "⌘2"),
+            PanelRow(kind: .screen(.discover), title: "Open discover", note: "⌘2"),
+            PanelRow(kind: .screen(.account), title: "Open account", note: "⌘3"),
             PanelRow(kind: .refresh, title: "Sync with Steam", note: "⌘R"),
         ]
         return rows + commands.filter { !text.isEmpty && (Search.rank($0.title, text) ?? 9) < 2 }
@@ -661,6 +734,7 @@ final class AppModel {
         switch cameFrom.last {
         case .game(let id): games.first { $0.id == id }?.name ?? "Library"
         case .page(let id): storeCards.first { $0.id == id }?.name ?? "Library"
+        case .discover: "Discover"
         case nil: "Library"
         }
     }
@@ -672,6 +746,7 @@ final class AppModel {
         switch place {
         case .game(let id): open(game: id)
         case .page(let id): open(hit: id)
+        case .discover: return go(.discover)
         }
         cameFrom = rest
     }
@@ -707,6 +782,10 @@ final class AppModel {
         photo = nil
         cameFrom = []
         screen = next
+        if next == .discover {
+            discover()
+            if !shownDiscoveries.contains(where: { $0.id == hitId }) { hitId = shownDiscoveries.first?.id }
+        }
         if inStore {
             showHit()
         } else {
@@ -720,7 +799,7 @@ final class AppModel {
         switch screen {
         case .achievements: go(.game)
         case .page: leavePage()
-        case .game, .mac, .account: go(.library)
+        case .game, .mac, .discover, .account: go(.library)
         case .library: break
         }
     }
@@ -746,6 +825,10 @@ final class AppModel {
             if let id = next(shownAchievements.map(\.id), from: achievementId, across: closeUp ? 1 : columns[.achievements] ?? 1) { achievementId = id }
         } else if screen == .library {
             moveInLibrary(direction)
+        } else if screen == .discover {
+            if let id = next(shownDiscoveries.map(\.id), from: hitId, across: columns[.discover] ?? 1) { hitId = id; showHit() }
+        } else if screen == .page, case .discover = cameFrom.last {
+            if let id = next(shownDiscoveries.map(\.id), from: hitId) { hitId = id; showHit() }
         } else if screen == .page {
             if let id = next(storeCards.map(\.id), from: hitId) { hitId = id; showHit() }
         } else if screen == .mac {
@@ -765,7 +848,7 @@ final class AppModel {
         case .games: games.count
         case .mac: macGames.count
         case .wishes: wishlist.count
-        case .achievements: 0
+        case .achievements, .discover: 0
         }
     }
 
@@ -774,7 +857,7 @@ final class AppModel {
         case .games: games.firstIndex { $0.id == gameId }
         case .mac: macGames.firstIndex { $0.id == macId }
         case .wishes: wishlist.firstIndex { $0.id == hitId }
-        case .achievements: nil
+        case .achievements, .discover: nil
         }
     }
 
@@ -784,7 +867,7 @@ final class AppModel {
         case .games: gameId = games[index].id; showGame()
         case .mac: macId = macGames[index].id
         case .wishes: hitId = wishlist[index].id; showHit()
-        case .achievements: break
+        case .achievements, .discover: break
         }
     }
 
@@ -821,6 +904,7 @@ final class AppModel {
         switch shortcut {
         case .panel: openPanel()
         case .library: go(.library)
+        case .discover: go(.discover)
         case .account: go(.account)
         case .up: move(.up)
         case .down: move(.down)
@@ -841,6 +925,7 @@ final class AppModel {
             case .game: openAchievements()
             case .achievements: if let achievementId { open(achievement: achievementId) }
             case .page, .mac: if photo == nil { open(photo: 0) }
+            case .discover: if let hitId, shownDiscoveries.contains(where: { $0.id == hitId }) { open(discovered: hitId) }
             case .account: return false
             }
         case .achievements:
@@ -859,6 +944,7 @@ final class AppModel {
         switch shortcut {
         case .panel, .back: closePanel()
         case .library: go(.library)
+        case .discover: go(.discover)
         case .account: go(.account)
         case .up: move(.up)
         case .down: move(.down)
@@ -900,7 +986,7 @@ final class AppModel {
         if !add, !hits.contains(where: { $0.id == hit.id }) {
             if screen == .page {
                 hits.append(hit) // its page stays open
-            } else if hitId == hit.id { // its card goes away, the next one is chosen
+            } else if screen == .library, hitId == hit.id { // its card goes away, the next one is chosen
                 let ids = wishlist.map(\.id), index = ids.firstIndex(of: hit.id) ?? 0
                 hitId = index + 1 < ids.count ? ids[index + 1] : ids.dropLast().last
                 group = hitId == nil ? .games : .wishes
@@ -1038,7 +1124,7 @@ final class AppModel {
             guard let game else { return }
             let ready = installed.contains(game.id)
             ask(ready ? .play(game.id) : .install(game.id), saying: ready ? "Starting \(game.name)" : "Installing \(game.name) in Steam")
-        case .library, .page:
+        case .library, .page, .discover:
             guard let hit else { return }
             if owns(hit.id) { open(game: hit.id) } else { ask(.store(hit.id), saying: "Opening \(hit.name) in Steam") }
         case .account: break

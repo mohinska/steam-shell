@@ -175,7 +175,8 @@ final class CoreTests: XCTestCase {
         XCTAssertEqual(Shortcut.of(Press(key: 38)), .down)
         XCTAssertEqual(Shortcut.of(Press(key: 0)), .achievements)
         XCTAssertEqual(Shortcut.of(Press(key: 36, command: true)), .play)
-        XCTAssertEqual(Shortcut.of(Press(key: 19, command: true)), .account)
+        XCTAssertEqual(Shortcut.of(Press(key: 19, command: true)), .discover)
+        XCTAssertEqual(Shortcut.of(Press(key: 20, command: true)), .account)
         XCTAssertEqual(Shortcut.of(Press(key: 13)), .wish)
         XCTAssertNil(Shortcut.of(Press(key: 13, command: true)), "⌘W closes the window")
         XCTAssertNil(Shortcut.of(Press(key: 12, command: true)), "⌘Q belongs to macOS")
@@ -315,6 +316,54 @@ final class CoreTests: XCTestCase {
         if let game = model.macGame { model.remove(game) }
         XCTAssertEqual(model.macGames.map(\.name), ["Paper Boats"])
         XCTAssertEqual(model.screen, .library)
+    }
+
+    func testSimilarToSeveralComesFirst() {
+        let a = Discover.Seed(id: 1, name: "A"), b = Discover.Seed(id: 2, name: "B")
+        let found = Discover.rank([(a, [10, 11, 12, 99]), (b, [13, 12, 2])], without: [99, 1, 2])
+        XCTAssertEqual(found.map(\.id), [12, 10, 13, 11], "12 is like both")
+        XCTAssertEqual(Set(found[0].because), ["A", "B"])
+        XCTAssertEqual(found[1].because, ["A"])
+    }
+
+    func testSeedsOfDiscover() {
+        let wishes = (1...3).map { StoreHit(id: $0, name: "W\($0)", price: nil, image: nil, mac: true) }
+        let games = [Game(id: 3, name: "W3", minutes: 900, lastPlayed: nil, icon: nil), Game(id: 8, name: "Little", minutes: 20, lastPlayed: nil, icon: nil),
+                     Game(id: 9, name: "Much", minutes: 500, lastPlayed: nil, icon: nil)]
+        XCTAssertEqual(Discover.seeds(wishlist: wishes, games: games).map(\.id), [1, 2, 3, 9])
+        let many = (1...20).map { StoreHit(id: $0, name: "", price: nil, image: nil, mac: true) }
+        XCTAssertEqual(Discover.seeds(wishlist: many, games: games).count, 12, "played games are not needed")
+    }
+
+    func testNumbersOnThePageOfSimilarGames() {
+        let marked = #"<a href="https://store.steampowered.com/app/5/X"></a><div data-ds-appid="10"></div><div data-ds-appid="7"></div><div data-ds-appid="10"></div><div data-ds-appid="1,2"></div>"#
+        XCTAssertEqual(Discover.ids(in: marked, without: 7), [10])
+        XCTAssertEqual(Discover.ids(in: #"<a href="https://store.steampowered.com/app/5/X/?a=1">"#, without: 7), [5], "links when nothing is marked")
+        XCTAssertEqual(Discover.ids(in: "Sorry", without: 7), [])
+    }
+
+    @MainActor
+    func testDiscoverWithTheKeyboard() async {
+        let model = AppModel()
+        model.startSample()
+        model.onlyMac = false
+        XCTAssertTrue(model.handle(.discover))
+        XCTAssertEqual(model.hit?.name, "Signal Keeper")
+        XCTAssertEqual(model.shownDiscoveries.first?.reason, "Like Moon Post, Moth and Lamp")
+        XCTAssertTrue(model.handle(.right))
+        XCTAssertEqual(model.hit?.name, "Night Freight")
+        model.onlyMac = true
+        XCTAssertEqual(model.hit?.name, "Signal Keeper", "what is hidden cannot stay chosen")
+        model.onlyMac = false
+        XCTAssertTrue(model.handle(.wish))
+        XCTAssertTrue(model.wishes(19))
+        XCTAssertTrue(model.handle(.open))
+        XCTAssertEqual(model.backTitle, "Discover")
+        XCTAssertTrue(model.handle(.right))
+        XCTAssertEqual(model.hit?.name, "Night Freight")
+        XCTAssertTrue(model.handle(.back))
+        XCTAssertEqual(model.screen, .discover)
+        XCTAssertEqual(model.hit?.name, "Night Freight")
     }
 
     func testWhatTheAppStoreSays() throws {

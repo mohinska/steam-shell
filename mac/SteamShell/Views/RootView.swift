@@ -46,6 +46,7 @@ struct RootView: View {
         case .achievements: AchievementsView(model: model)
         case .page: PageView(model: model)
         case .mac: MacGameView(model: model)
+        case .discover: DiscoverView(model: model)
         case .account: AccountView(model: model)
         }
     }
@@ -71,7 +72,8 @@ struct Sidebar: View {
             .padding(.bottom, 8)
 
             tab("Library", "⌘1", .library)
-            tab("Account", "⌘2", .account)
+            tab("Discover", "⌘2", .discover)
+            tab("Account", "⌘3", .account)
 
             Spacer()
 
@@ -91,7 +93,10 @@ struct Sidebar: View {
     }
 
     private func tab(_ title: String, _ keys: String, _ screen: Screen) -> some View {
-        let on = (model.screen == .account) == (screen == .account)
+        let on = switch screen {
+        case .discover, .account: model.screen == screen
+        default: model.screen != .discover && model.screen != .account
+        }
         return Button { model.go(screen) } label: {
             HStack {
                 Text(title).fontWeight(on ? .semibold : .medium)

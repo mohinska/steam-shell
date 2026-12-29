@@ -10,7 +10,7 @@ A quiet macOS app with a few details from old displays. [The mockup](https://cla
 - **Colour stays** in the covers of the cards, so that a game is found at a glance.
 - **The library** has groups: the games of Steam, games of this Mac without Steam, the wishlist. Each folds, and stays folded.
 - **The sidebar** has only the search and the sections; games are cards.
-- **Waiting has a scene** (`DotScene.swift`), dot by dot like the pictures: a cat runs while the library syncs, a submarine dives while a page of the store loads, a lighthouse searches, a moth circles a lamp in an empty wishlist. Things glide between the dots. A new picture of a game appears dot by dot, and the strip of achievements waves until they are there. Orange is only for lights.
+- **Waiting has a scene** (`DotScene.swift`), dot by dot like the pictures: a cat runs while the library syncs, a submarine dives while a page of the store loads, a lighthouse searches the store and Discover, a moth circles a lamp in an empty wishlist. Things glide between the dots. A new picture of a game appears dot by dot, and the strip of achievements waves until they are there. Orange is only for lights.
 - **Every action has a key,** and the key is written on its button.
 - **Motion** answers every press, by mouse or by key: buttons give way and spring back, icons bounce, screens and cards fade and grow in. One spring for all (`Animation.bounce`), under half a second; only the scenes of waiting go on, and all of it is off with "reduce motion".
 - **Sizes and buttons** are in `Look.swift`.

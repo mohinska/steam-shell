@@ -68,6 +68,11 @@ enum SampleData {
 
     static func page(of game: Game) -> StorePage { page(game.id, game.name, 0, "", "Adventure", 0) }
 
+    static let discoveries = [
+        Discover.Found(hit: hit(pages[2]), because: ["Moon Post", "Moth and Lamp"]),
+        Discover.Found(hit: StoreHit(id: 20, name: "Night Freight", price: pages[3].price, image: nil, mac: false), because: ["Moon Post"]),
+    ]
+
     static func hits(_ query: String) -> [StoreHit] {
         pages.filter { Search.rank($0.name, query) != nil }
             .map(hit)
