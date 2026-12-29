@@ -90,6 +90,7 @@ struct PhotoStrip: View {
             }
         }
         .scrollIndicators(.never)
+        .frame(height: 160) // of the photos: without it the row takes all the height it is offered
     }
 }
 
