@@ -81,7 +81,7 @@ struct ConnectView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
-            DotPicture(image: .scene(seed: 6)).frame(height: 150)
+            ScenePlayer(scene: model.busy ? .run : .dive).frame(height: 144)
             Text("Connect your library").font(.system(size: 28, weight: .bold))
             Text("Steam gives your games and achievements to apps that have your own free key. It stays in the Keychain of this Mac and goes only to Steam.")
                 .foregroundStyle(.secondary)

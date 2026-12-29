@@ -15,7 +15,7 @@ struct PanelView: View {
                         .textFieldStyle(.plain)
                         .font(.system(size: 20, weight: .medium))
                         .focused($typing)
-                    if model.searching { ProgressView().controlSize(.small) }
+                    if model.searching { DotSpinner() }
                     SmallButton(title: "Esc") { model.closePanel() }
                 }
                 .padding(.horizontal, 20)
@@ -56,10 +56,14 @@ struct PanelView: View {
     @ViewBuilder private var results: some View {
         let rows = model.rows
         if rows.isEmpty {
-            Text(model.searching ? "Looking in the store" : "Nothing found. Try a shorter word.")
-                .foregroundStyle(.secondary)
-                .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
-                .padding(.horizontal, 10)
+            if model.searching {
+                ScenePlayer(scene: .beam).frame(height: 190).accessibilityLabel("Looking in the store")
+            } else {
+                Text("Nothing found. Try a shorter word.")
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
+                    .padding(.horizontal, 10)
+            }
         } else {
             VStack(spacing: 2) {
                 ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in

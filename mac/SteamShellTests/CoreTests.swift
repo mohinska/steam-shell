@@ -377,6 +377,16 @@ final class CoreTests: XCTestCase {
         XCTAssertTrue(Sprite.all.allSatisfy { $0.count == 12 && $0.allSatisfy { $0.count == 12 } })
     }
 
+    func testScenesMove() {
+        for scene in DotScene.allCases {
+            let first = scene.frame(at: 1)
+            XCTAssertEqual(first.values.count, DotScene.cols * DotScene.rows)
+            XCTAssertEqual(first, scene.frame(at: 1), "a frame depends only on the time")
+            XCTAssertNotEqual(first, scene.frame(at: 1.5))
+            XCTAssertNotEqual(first, scene.frame(at: 5000), "nothing breaks after an hour")
+        }
+    }
+
     func testCacheKeepsWhatWasSaved() throws {
         let root = URL.temporaryDirectory.appending(path: UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: root) }

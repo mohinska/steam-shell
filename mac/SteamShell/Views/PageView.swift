@@ -37,7 +37,11 @@ struct PageView: View {
                             DetailsCard(page: page, gameId: page.id).id(page.id).frame(width: 250)
                         }
                     } else {
-                        Text(model.storeProblem ?? "Loading the page").foregroundStyle(.secondary).card()
+                        if let problem = model.storeProblem {
+                            Text(problem).foregroundStyle(.secondary).card()
+                        } else {
+                            ScenePlayer(scene: .dive).frame(maxWidth: 640).frame(height: 200)
+                        }
                     }
                 }
                 .padding(.horizontal, 24)
@@ -93,7 +97,7 @@ struct PhotoView: View {
                 AsyncImage(url: photos[index].full) { image in
                     image.resizable().aspectRatio(contentMode: .fit)
                 } placeholder: { // the small one until the big one is there
-                    AsyncImage(url: photos[index].small) { $0.resizable().aspectRatio(contentMode: .fit) } placeholder: { ProgressView() }
+                    AsyncImage(url: photos[index].small) { $0.resizable().aspectRatio(contentMode: .fit) } placeholder: { DotSpinner(side: 28) }
                 }
                 .id(index)
                 .transition(.opacity)

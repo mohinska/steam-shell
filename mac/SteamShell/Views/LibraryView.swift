@@ -6,8 +6,16 @@ struct LibraryView: View {
 
     var body: some View {
         if model.games.isEmpty {
-            ContentUnavailableView(model.busy ? "Loading your library" : "No games yet", systemImage: "square.grid.3x3",
-                                   description: Text(model.busy ? "This takes a moment the first time." : "Press ⌘R to sync with Steam."))
+            if model.busy {
+                VStack(spacing: 16) {
+                    ScenePlayer(scene: .run).frame(width: 520, height: 163)
+                    Text("Loading your library").font(.system(size: 20, weight: .bold))
+                    Text("This takes a moment the first time.").foregroundStyle(.secondary)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else {
+                ContentUnavailableView("No games yet", systemImage: "square.grid.3x3", description: Text("Press ⌘R to sync with Steam."))
+            }
         } else {
             ScrollViewReader { scroll in
                 ScrollView {
@@ -76,6 +84,7 @@ struct LibraryView: View {
 
     private var empty: some View {
         HStack(spacing: 16) {
+            ScenePlayer(scene: .moth).frame(width: 256, height: 80)
             Text(model.signedIn || model.sample ? "Nothing here yet. Find a game with ⌘K and press W on its page."
                 : "Nothing to show. If your wishlist is private, sign in to Steam to see it here.")
                 .foregroundStyle(.secondary)
@@ -170,8 +179,16 @@ struct GameView: View {
                     Link("Privacy settings", destination: URL(string: "https://steamcommunity.com/my/edit/settings")!)
                 }
                 .card()
+            } else if model.set == nil, let id = model.gameId, model.unanswered.contains(id) {
+                Text("The achievements did not load. Press ⌘R to try again.").foregroundStyle(.secondary).card()
+            } else if model.set == nil {
+                VStack(alignment: .leading, spacing: 12) {
+                    Text("Achievements").font(.system(size: 16, weight: .bold))
+                    StripLoader()
+                }
+                .card()
             } else {
-                Text(model.set == nil ? "Loading achievements" : "This game has no achievements.").foregroundStyle(.secondary).card()
+                Text("This game has no achievements.").foregroundStyle(.secondary).card()
             }
         }
     }

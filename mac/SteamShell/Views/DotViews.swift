@@ -1,8 +1,10 @@
 import SwiftUI
 
 /// Draws a picture out of dots: ink on paper in the light theme, light on black in the dark one.
-struct DotPicture: View {
+/// `shown` from 0 to 1 lets it appear dot by dot, from the left.
+private struct DotCanvas: View {
     let image: DotImage?
+    var shown = 1.0
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
@@ -13,24 +15,109 @@ struct DotPicture: View {
             // a photo is cut at both edges, a scene only above, it stands on its ground
             let spare = size.height - cell * CGFloat(image.rows)
             let top = image.photo ? spare / 2 : spare
-            var layers = [Path(), Path(), Path()]
+            var layers = [Path(), Path(), Path(), Path()]
             for y in 0..<image.rows {
                 for x in 0..<image.cols {
                     let value = image.values[y * image.cols + x]
-                    let ink = image.photo && scheme == .light ? 1 - value : value
+                    var ink = image.photo && scheme == .light ? 1 - value : min(value, 1)
+                    if shown < 1 {
+                        let wait = Double(x) / Double(image.cols) * 0.6 + Double((x * 7 + y * 13) % 10) * 0.012
+                        ink *= min(max((shown - wait) / 0.28, 0), 1)
+                    }
                     let side = cell * (0.28 + 0.56 * ink)
                     let inset = (cell - side) / 2
                     let dot = CGRect(x: left + CGFloat(x) * cell + inset, y: top + CGFloat(y) * cell + inset, width: side, height: side)
-                    layers[ink < 0.2 ? 0 : ink < 0.65 ? 1 : 2].addRect(dot)
+                    layers[value > 1 ? 3 : ink < 0.2 ? 0 : ink < 0.65 ? 1 : 2].addRect(dot)
                 }
             }
             for (layer, strength) in zip(layers, [0.16, 0.5, 0.94]) {
                 context.fill(layer, with: .color(.primary.opacity(strength)))
             }
+            context.fill(layers[3], with: .color(.orange))
         }
         .background(scheme == .dark ? Color.black : Color(white: 0.945))
         .clipShape(.rect(cornerRadius: Look.corner))
         .accessibilityHidden(true)
+    }
+}
+
+/// The wide picture of a game. A new one appears dot by dot.
+struct DotPicture: View {
+    private static let time = 0.55
+    let image: DotImage?
+    @State private var since = Date.distantPast
+    @State private var moving = false
+    @Environment(\.accessibilityReduceMotion) private var calm
+
+    var body: some View {
+        TimelineView(.animation(minimumInterval: 1.0 / 40, paused: !moving)) { now in
+            DotCanvas(image: image, shown: moving ? min(now.date.timeIntervalSince(since) / Self.time, 1) : 1)
+        }
+        .onChange(of: image, initial: true) { // before the new picture is drawn, so that it does not flash
+            since = .now
+            moving = !calm && image != nil
+        }
+        .task(id: image) {
+            try? await Task.sleep(for: .seconds(Self.time))
+            if !Task.isCancelled { moving = false }
+        }
+    }
+}
+
+/// A small moving scene for a moment of waiting. With "reduce motion" it is a still picture.
+struct ScenePlayer: View {
+    let scene: DotScene
+    @State private var start = Date.now
+    @Environment(\.accessibilityReduceMotion) private var calm
+
+    var body: some View {
+        TimelineView(.animation(minimumInterval: 1.0 / 20, paused: calm)) { now in
+            DotCanvas(image: scene.frame(at: now.date.timeIntervalSince(start) + 2))
+        }
+    }
+}
+
+/// Nine dots, a light runs around them. Instead of a system spinner.
+struct DotSpinner: View {
+    private static let way = [(0, 0), (1, 0), (2, 0), (2, 1), (2, 2), (1, 2), (0, 2), (0, 1)]
+    var side: CGFloat = 16
+    @Environment(\.accessibilityReduceMotion) private var calm
+
+    var body: some View {
+        TimelineView(.animation(minimumInterval: 1.0 / 20, paused: calm)) { now in
+            let head = now.date.timeIntervalSinceReferenceDate * 9
+            Canvas { context, size in
+                let dot = size.width / 3
+                for (index, place) in Self.way.enumerated() {
+                    let behind = (head - Double(index)).truncatingRemainder(dividingBy: 8)
+                    let rect = CGRect(x: CGFloat(place.0) * dot, y: CGFloat(place.1) * dot, width: dot * 0.78, height: dot * 0.78)
+                    context.fill(Path(rect), with: .color(.primary.opacity(max(1 - behind / 6, 0.15))))
+                }
+            }
+        }
+        .frame(width: side, height: side)
+        .accessibilityLabel("Loading")
+    }
+}
+
+/// The strip of achievements before they are known: a wave goes through the lines.
+struct StripLoader: View {
+    @Environment(\.accessibilityReduceMotion) private var calm
+
+    var body: some View {
+        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: calm)) { now in
+            let time = now.date.timeIntervalSinceReferenceDate
+            Canvas { context, size in
+                for index in 0..<Int(size.width / 8) {
+                    let wave = pow(max(sin(Double(index) * 0.16 - time * 5), 0), 3)
+                    let height = size.height * (0.45 + 0.55 * wave)
+                    let line = CGRect(x: CGFloat(index) * 8, y: (size.height - height) / 2, width: 3, height: height)
+                    context.fill(Path(line), with: .color(.primary.opacity(0.15 + 0.6 * wave)))
+                }
+            }
+        }
+        .frame(height: 32)
+        .accessibilityLabel("Loading achievements")
     }
 }
 

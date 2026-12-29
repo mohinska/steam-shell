@@ -74,6 +74,8 @@ struct Sidebar: View {
 
             Spacer()
 
+            if model.busy { ScenePlayer(scene: .run).frame(height: 62).transition(.opacity.combined(with: .move(edge: .bottom))) }
+
             Text(model.status)
                 .font(.system(size: 12))
                 .foregroundStyle(.secondary)
@@ -84,6 +86,7 @@ struct Sidebar: View {
                 .padding(.vertical, 8)
         }
         .padding(.horizontal, 10)
+        .springy(model.busy)
     }
 
     private func tab(_ title: String, _ keys: String, _ screen: Screen) -> some View {

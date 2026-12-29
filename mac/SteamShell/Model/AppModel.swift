@@ -97,6 +97,8 @@ final class AppModel {
     private(set) var problem: String?
     /// Steam refuses the achievements, because the profile is private
     private(set) var achievementsHidden = false
+    /// games whose achievements did not come, without a connection for example
+    private(set) var unanswered: Set<Int> = []
 
     var game: Game? { games.first { $0.id == gameId } }
     var hit: StoreHit? { storeCards.first { $0.id == hitId } }
@@ -267,6 +269,7 @@ final class AppModel {
         guard let api, !busy else { return }
         busy = true
         status = "Syncing"
+        unanswered = []
         defer { busy = false }
         do {
             async let profile = api.profile()
@@ -370,7 +373,11 @@ final class AppModel {
         guard let api, achievements[id]?.complete != true else { return }
         detailTask = Task {
             try? await Task.sleep(for: .milliseconds(150)) // not for every game passed on the way
-            guard !Task.isCancelled, let set = try? await api.allAboutAchievements(id), !Task.isCancelled else { return }
+            if Task.isCancelled { return }
+            let answer = try? await api.allAboutAchievements(id)
+            if Task.isCancelled { return }
+            guard let set = answer else { unanswered.insert(id); return }
+            unanswered.remove(id)
             keep(set, for: id)
             cache?.write(achievements, "achievements")
         }
