@@ -110,7 +110,11 @@ struct GameView: View {
                         MainButton(title: model.actionTitle, keys: "⌘↩") { model.mainAction() }
                     }
                     .padding(.horizontal, 4)
-                    achievements
+                    HStack(alignment: .top, spacing: Look.gap) {
+                        achievements.frame(maxWidth: 640)
+                        if let platforms = model.platforms[game.id] { PlatformsCard(platforms: platforms).frame(width: 190) }
+                        Spacer(minLength: 0)
+                    }
                 }
                 .padding(.horizontal, 24)
                 .padding(.bottom, 24)
@@ -128,7 +132,7 @@ struct GameView: View {
                     Spacer()
                     SmallButton(title: "See all", keys: "A") { model.openAchievements() }
                 }
-                AchievementStrip(set: set).frame(height: 56)
+                AchievementStrip(set: set)
                 VStack(spacing: 0) {
                     ForEach(next(set)) { item in
                         Divider()
@@ -169,6 +173,28 @@ struct GameView: View {
     }
 }
 
+/// Where the game runs.
+struct PlatformsCard: View {
+    let platforms: Platforms
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Available on").font(.system(size: 16, weight: .bold))
+            ForEach(platforms.all, id: \.name) { item in
+                HStack(spacing: 8) {
+                    Image(systemName: item.there ? "checkmark" : "xmark").frame(width: 16).accessibilityHidden(true)
+                    Text(item.name).fontWeight(item.there ? .semibold : .regular)
+                    Spacer(minLength: 0)
+                }
+                .foregroundStyle(item.there ? AnyShapeStyle(.primary) : AnyShapeStyle(.secondary))
+                .accessibilityElement()
+                .accessibilityLabel(item.there ? item.name : "Not on \(item.name)")
+            }
+        }
+        .card()
+    }
+}
+
 struct AchievementIcon: View {
     let item: Achievement
     let side: CGFloat
@@ -191,7 +217,7 @@ struct AchievementsView: View {
                         DotNumber(text: "\(set.doneCount)/\(set.total)", dot: 10, label: "Unlocked")
                         VStack(alignment: .leading, spacing: 12) {
                             Text(game.name).font(.system(size: 24, weight: .bold)).lineLimit(1)
-                            AchievementStrip(set: set).frame(height: 50)
+                            AchievementStrip(set: set)
                         }
                     }
                     .card(padding: 24)

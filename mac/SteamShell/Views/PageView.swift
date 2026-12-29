@@ -54,7 +54,7 @@ struct PageView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                 Grid(alignment: .leading, horizontalSpacing: 20, verticalSpacing: 9) {
                     fact("Genre", page.genres.prefix(2).joined(separator: ", "))
-                    fact("Runs on Mac", page.mac ? "Yes" : "No")
+                    fact("Available on", page.platforms.names)
                     if let count = page.achievements { fact("Achievements", "\(count)") }
                     fact("Released", page.released)
                 }

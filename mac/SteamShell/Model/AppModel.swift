@@ -47,6 +47,8 @@ final class AppModel {
     private(set) var art: DotImage?
     /// tall pictures of the games, where Steam named them
     private(set) var covers: [Int: URL] = [:]
+    /// where the games run, asked when a game is opened
+    private(set) var platforms: [Int: Platforms] = [:]
     /// how many cards or achievements stand side by side, told by the views
     var columns: [CardGroup: Int] = [:]
     /// the chosen card is one of the wishlist, not a game
@@ -134,6 +136,7 @@ final class AppModel {
     private var artTask: Task<Void, Never>?
     private var detailTask: Task<Void, Never>?
     private var searchTask: Task<Void, Never>?
+    private var platformTask: Task<Void, Never>?
     private var syncTask: Task<Void, Never>?
     @ObservationIgnored private(set) lazy var session = SteamSession()
     /// added as soon as the sign-in is done
@@ -239,6 +242,7 @@ final class AppModel {
         profile = cache.read(Profile.self, "profile")
         achievements = cache.read([Int: AchievementSet].self, "achievements") ?? [:]
         wishlist = cache.read([StoreHit].self, "wishlist") ?? []
+        platforms = cache.read([Int: Platforms].self, "platforms") ?? [:]
         covers = cache.read([Int: URL].self, "covers") ?? [:]
         installed = SteamClient.installed()
         show(games: cache.read([Game].self, "games") ?? [])
@@ -348,6 +352,7 @@ final class AppModel {
     private func showGame() {
         guard let id = gameId, !inStore else { return }
         showArt(id, other: nil)
+        if screen == .game { loadPlatforms(id) }
         detailTask?.cancel()
         guard let api, achievements[id]?.complete != true else { return }
         detailTask = Task {
@@ -355,6 +360,19 @@ final class AppModel {
             guard !Task.isCancelled, let set = try? await api.allAboutAchievements(id), !Task.isCancelled else { return }
             keep(set, for: id)
             cache?.write(achievements, "achievements")
+        }
+    }
+
+    private func loadPlatforms(_ id: Int) {
+        guard platforms[id] == nil else { return }
+        if sample { platforms[id] = Platforms(mac: true, windows: true, linux: id.isMultiple(of: 2)); return }
+        platformTask?.cancel()
+        let store = StoreAPI(region: region)
+        platformTask = Task {
+            try? await Task.sleep(for: .milliseconds(150))
+            guard !Task.isCancelled, let page = try? await store.page(id) else { return }
+            platforms[id] = page.platforms
+            cache?.write(platforms, "platforms")
         }
     }
 
@@ -725,7 +743,7 @@ final class AppModel {
             } else if asked < 20 { // one by one is slow, so only a few
                 asked += 1
                 if let page = try? await StoreAPI(region: region).page(id) {
-                    all.append(StoreHit(id: id, name: page.name, price: page.price, image: page.header, mac: page.mac))
+                    all.append(StoreHit(id: id, name: page.name, price: page.price, image: page.header, mac: page.platforms.mac))
                 }
             }
         }

@@ -8,6 +8,12 @@ enum CardGrid {
         max(1, Int((width + gap) / (card + gap)))
     }
 
+    /// How many rows things of one width need.
+    static func rows(count: Int, width: Double, step: Double) -> (perRow: Int, rows: Int) {
+        let perRow = max(1, Int(width / step))
+        return (perRow, max(1, (count + perRow - 1) / perRow))
+    }
+
     /// The card next to the chosen one, nil at the edge. Down into a shorter last row goes to its last card.
     static func next(from index: Int, count: Int, columns: Int, _ direction: Direction) -> Int? {
         let target: Int

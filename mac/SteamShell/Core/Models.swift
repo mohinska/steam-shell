@@ -71,13 +71,23 @@ struct StoreHit: Codable, Identifiable, Hashable, Sendable {
     let mac: Bool
 }
 
+/// The systems a game was made for.
+struct Platforms: Codable, Hashable, Sendable {
+    var mac = false
+    var windows = false
+    var linux = false
+
+    var all: [(name: String, there: Bool)] { [("macOS", mac), ("Windows", windows), ("Linux", linux)] }
+    var names: String { all.filter(\.there).map(\.name).joined(separator: ", ") }
+}
+
 struct StorePage: Hashable, Sendable {
     let id: Int
     let name: String
     let about: String
     let price: Price?
     let free: Bool
-    let mac: Bool
+    let platforms: Platforms
     let genres: [String]
     let released: String
     let achievements: Int?

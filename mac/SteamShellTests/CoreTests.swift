@@ -77,12 +77,13 @@ final class CoreTests: XCTestCase {
     func testStorePage() throws {
         let page = try StoreAPI.readPage(data("""
         {"7":{"success":true,"data":{"name":"N","short_description":"You &amp; <b>me</b> &quot;now&quot;","header_image":"https://x.y/h.jpg",
-         "price_overview":{"currency":"UAH","initial":100,"final":100,"discount_percent":0},"platforms":{"mac":false},
+         "price_overview":{"currency":"UAH","initial":100,"final":100,"discount_percent":0},"platforms":{"windows":true,"mac":false,"linux":true},
          "genres":[{"id":"1","description":"Indie"}],"screenshots":[{"id":0,"path_thumbnail":"https://x.y/s.jpg","path_full":"https://x.y/full.jpg"}],
          "release_date":{"coming_soon":false,"date":"15 Sep, 2015"}}}}
         """), id: 7)
         XCTAssertEqual(page.about, "You & me \"now\"")
         XCTAssertEqual(page.genres, ["Indie"])
+        XCTAssertEqual(page.platforms.names, "Windows, Linux")
         XCTAssertEqual(page.photos.map(\.full.absoluteString), ["https://x.y/full.jpg"])
         XCTAssertThrowsError(try StoreAPI.readPage(data(#"{"7":{"success":false}}"#), id: 7))
     }
@@ -168,6 +169,9 @@ final class CoreTests: XCTestCase {
         XCTAssertNil(next(6, .down))
         XCTAssertNil(next(7, .right))
         XCTAssertEqual(CardGrid.columns(width: 1000, card: 168, gap: 18), 5)
+        XCTAssertTrue(CardGrid.rows(count: 6, width: 600, step: 8) == (75, 1))
+        XCTAssertTrue(CardGrid.rows(count: 76, width: 600, step: 8) == (75, 2))
+        XCTAssertTrue(CardGrid.rows(count: 3, width: 0, step: 8) == (1, 3))
         XCTAssertEqual(CardGrid.columns(width: 100, card: 168, gap: 18), 1)
     }
 

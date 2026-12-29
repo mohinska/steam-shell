@@ -49,7 +49,9 @@ struct StoreAPI: Sendable {
         guard let body = try JSONDecoder().decode([String: Entry].self, from: data)["\(id)"]?.data else { throw APIError.unreadable }
         return StorePage(
             id: id, name: body.name, about: Format.plain(body.short_description ?? ""), price: body.price_overview,
-            free: body.is_free ?? false, mac: body.platforms?["mac"] ?? false,
+            free: body.is_free ?? false,
+            platforms: Platforms(mac: body.platforms?["mac"] ?? false, windows: body.platforms?["windows"] ?? false,
+                                 linux: body.platforms?["linux"] ?? false),
             genres: (body.genres ?? []).map(\.description), released: body.release_date?.date ?? "",
             achievements: body.achievements?.total, header: body.header_image.flatMap(URL.init(string:)),
             photos: (body.screenshots ?? []).compactMap { shot in

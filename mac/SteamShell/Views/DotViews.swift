@@ -55,22 +55,27 @@ struct DotNumber: View {
     }
 }
 
-/// One line for every achievement: dark ones are unlocked, the red one was the last.
+/// One line for every achievement: dark ones are unlocked, the red one was the last. The lines are equally far apart
+/// for all games, so a longer strip means more achievements; what does not fit goes on in the next row.
 struct AchievementStrip: View {
+    private static let step: CGFloat = 8, thick: CGFloat = 3, tall: CGFloat = 32, gap: CGFloat = 8
     let set: AchievementSet
+    @State private var width: CGFloat = 400
 
     var body: some View {
         let total = set.total, done = set.doneCount
-        Canvas { context, size in
-            guard total > 0 else { return }
-            let step = size.width / CGFloat(total)
-            let width = min(max(step * 0.35, 1), 3)
+        let (perRow, rows) = CardGrid.rows(count: total, width: width, step: Self.step)
+        Canvas { context, _ in
             for index in 0..<total {
-                let line = Path(CGRect(x: (CGFloat(index) + 0.5) * step - width / 2, y: 0, width: width, height: size.height))
+                let line = CGRect(x: CGFloat(index % perRow) * Self.step, y: CGFloat(index / perRow) * (Self.tall + Self.gap),
+                                  width: Self.thick, height: Self.tall)
                 let color: Color = index == done - 1 ? Look.last : .primary.opacity(index < done ? 0.9 : 0.2)
-                context.fill(line, with: .color(color))
+                context.fill(Path(line), with: .color(color))
             }
         }
+        .frame(maxWidth: .infinity)
+        .frame(height: CGFloat(rows) * (Self.tall + Self.gap) - Self.gap)
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
         .accessibilityElement()
         .accessibilityLabel("\(done) of \(total) achievements unlocked")
     }
