@@ -19,7 +19,8 @@ struct LibraryView: View {
         } else {
             ScrollViewReader { scroll in
                 ScrollView {
-                    VStack(alignment: .leading, spacing: 14) {
+                    // a title stands close to its own cards and well away from those above it
+                    VStack(alignment: .leading, spacing: 8) {
                     title("Games", model.games.count, .games)
                     if !model.folded.contains(.games) { Cards(model: model, group: .games, card: 132, gap: 14) {
                         ForEach(model.games) { game in
@@ -39,9 +40,9 @@ struct LibraryView: View {
                         }
                     }
                     }
-                    title("On this Mac", model.macGames.count, .mac)
+                    title("On this Mac", model.macGames.count, .mac).padding(.top, 20)
                     if !model.folded.contains(.mac) { macGames }
-                    title("Wishlist", model.wishlist.count, .wishes)
+                    title("Wishlist", model.wishlist.count, .wishes).padding(.top, 20)
                     if !model.folded.contains(.wishes) { if model.wishlist.isEmpty { empty } else { wishes } }
                     }
                     .padding(.horizontal, 20)
