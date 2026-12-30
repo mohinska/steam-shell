@@ -22,8 +22,14 @@ struct PageView: View {
                         Spacer(minLength: 0)
                         if let page { SystemIcons(platforms: page.platforms) }
                         if !model.owns(hit.id) {
-                            SmallButton(title: model.wishes(hit.id) ? "In wishlist" : "Add to wishlist", keys: "W",
-                                        icon: model.wishes(hit.id) ? "heart.fill" : "heart") { model.toggleWish(hit) }
+                            VStack(spacing: 8) {
+                                SmallButton(title: model.wishes(hit.id) ? "In wishlist" : "Add to wishlist", keys: "W",
+                                            icon: model.wishes(hit.id) ? "heart.fill" : "heart", width: 158) { model.toggleWish(hit) }
+                                if let page, let demo = page.demo {
+                                    SmallButton(title: model.hasDemo(demo) ? "Play the demo" : "Try the demo",
+                                                icon: model.hasDemo(demo) ? "play.fill" : "arrow.down.circle", width: 158) { model.openDemo(of: page) }
+                                }
+                            }
                         }
                         MainButton(title: model.actionTitle, keys: "⌘↩", used: model.used) { model.mainAction() }
                     }
@@ -36,7 +42,7 @@ struct PageView: View {
                                 if !page.dlc.isEmpty { DLCCard(model: model, page: page).id(page.id) }
                                 if !page.requirements.systems.isEmpty { RequirementsCard(requirements: page.requirements).id(page.id) }
                             }
-                            DetailsCard(page: page, gameId: page.id).id(page.id).frame(width: 250)
+                            DetailsCard(model: model, page: page, gameId: page.id).id(page.id).frame(width: 250)
                         }
                         SimilarCard(model: model, gameId: page.id).id(page.id)
                     } else {

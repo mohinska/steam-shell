@@ -4,10 +4,10 @@ import ServiceManagement
 
 /// `library` has the cards: the games and the wishlist below. `game` is one of the own games, `page` one of the store,
 /// `mac` one that is on this Mac without Steam.
-enum Screen: Hashable { case library, game, achievements, page, mac, discover, account }
+enum Screen: Hashable { case library, game, achievements, page, mac, discover, account, studio }
 
 /// Groups of cards; the first three lie one below the other in the library.
-enum CardGroup: String, Hashable { case games, mac, wishes, achievements, discover }
+enum CardGroup: String, Hashable { case games, mac, wishes, achievements, discover, studio }
 
 enum AchievementFilter: String, CaseIterable { case all = "All", unlocked = "Unlocked", left = "Left" }
 
@@ -97,7 +97,16 @@ final class AppModel {
     private(set) var storeProblem: String?
     /// which photo of the page is shown over the whole window
     private(set) var photo: Int?
-    private enum Place { case game(Int), page(Int), discover }
+    /// the developer or publisher that is open
+    private(set) var studioKey: Studio.Key?
+    private(set) var studios: [Studio.Key: Studio] = [:]
+    private(set) var studioProblem: String?
+    private var studioTask: Task<Void, Never>?
+    /// the studios that are followed on Steam, by name
+    private(set) var followed: [Followed] = []
+    /// all its games are on the way
+    private(set) var studioLoading: Studio.Key?
+    private enum Place { case game(Int), page(Int), discover, studio(Studio.Key) }
     /// the way to the page that is open, when it was reached from another one
     private var cameFrom: [Place] = []
 
@@ -128,8 +137,10 @@ final class AppModel {
     /// the wishlist, then what was found, each game once
     private var storeCards: [StoreHit] {
         var seen: Set<Int> = []
-        return (wishlist + hits + discovered.map(\.hit)).filter { seen.insert($0.id).inserted }
+        return (wishlist + hits + discovered.map(\.hit) + studioGames).filter { seen.insert($0.id).inserted }
     }
+
+    private var studioGames: [StoreHit] { studioKey.flatMap { studios[$0]?.games } ?? [] }
 
     /// Free games that were saved. Steam does not take all of them into its wishlist, so the app remembers them itself.
     private var kept: [StoreHit] = []
@@ -143,7 +154,7 @@ final class AppModel {
     private var discoveredFor: [Int] = []
     private var discoveredAt: Date = .distantPast
     /// what is chosen is a game of the store
-    var inStore: Bool { screen == .page || screen == .discover || (screen == .library && onWishes) }
+    var inStore: Bool { screen == .page || screen == .discover || screen == .studio || (screen == .library && onWishes) }
     var achievement: Achievement? { self.set?.items.first { $0.id == achievementId } }
     var shownAchievements: [Achievement] {
         guard let set else { return [] }
@@ -168,6 +179,8 @@ final class AppModel {
         }
     }
     var quietSteam: Bool { didSet { settings.set(quietSteam, forKey: "quietSteam") } }
+    /// The game is opened itself. Fast, but hours, achievements and cloud saves need a running Steam.
+    var directPlay: Bool { didSet { settings.set(directPlay, forKey: "directPlay") } }
     var hotKey: HotKey.Choice {
         didSet {
             settings.set(hotKey.rawValue, forKey: "hotKey")
@@ -208,6 +221,7 @@ final class AppModel {
         region = settings.string(forKey: "region") ?? "UA"
         onlyMac = settings.bool(forKey: "onlyMac")
         quietSteam = settings.object(forKey: "quietSteam") as? Bool ?? true
+        directPlay = settings.bool(forKey: "directPlay")
         folded = Set((settings.stringArray(forKey: "folded") ?? []).compactMap(CardGroup.init))
         hotKey = HotKey.Choice(rawValue: settings.string(forKey: "hotKey") ?? "") ?? .controlOptionS
     }
@@ -283,6 +297,7 @@ final class AppModel {
         sample = true
         connecting = false
         profile = SampleData.profile
+        followed = [Followed(id: 1, name: "Sample Studio", picture: nil)]
         achievements = SampleData.achievements()
         hits = []
         wishlist = SampleData.wishlist
@@ -311,6 +326,7 @@ final class AppModel {
         achievements = cache.read([Int: AchievementSet].self, "achievements") ?? [:]
         wishlist = cache.read([StoreHit].self, "wishlist") ?? []
         kept = cache.read([StoreHit].self, "kept") ?? []
+        followed = cache.read([Followed].self, "followed") ?? []
         if let saved = cache.read(SavedDiscoveries.self, "discoveries") { (discovered, deck, discoveredFor, discoveredAt) = (saved.found, saved.deck, saved.seeds, saved.date) }
         macPages = cache.read([String: AppStorePage].self, "appstore") ?? [:]
         pages = cache.read([Int: StorePage].self, "pages") ?? [:]
@@ -687,6 +703,7 @@ final class AppModel {
         pages = pages.filter { owns($0.key) }
         hits = []
         similar = [:]
+        studios = [:]
         Task { await syncWishlist() }
         discoveredAt = .distantPast // the prices are of another country now
     }
@@ -800,11 +817,78 @@ final class AppModel {
 
     /// Opens an addition or a similar game from the page of a game; Esc leads back to that page.
     func open(from hit: StoreHit) {
-        let from = screen == .game ? gameId.map { Place.game($0) } : hitId.map { Place.page($0) }
-        let before = cameFrom
+        let from = here, before = cameFrom
         if !hits.contains(where: { $0.id == hit.id }) { hits.append(hit) }
         open(hit: hit.id)
         cameFrom = from.map { before + [$0] } ?? []
+    }
+
+    /// What Esc has to lead back to from the next page.
+    private var here: Place? {
+        switch screen {
+        case .game: gameId.map { .game($0) }
+        case .studio: studioKey.map { .studio($0) }
+        case .discover: Place.discover
+        default: hitId.map { .page($0) }
+        }
+    }
+
+    func open(studio key: Studio.Key) {
+        let from = here, before = cameFrom
+        show(studio: key)
+        cameFrom = from.map { before + [$0] } ?? []
+    }
+
+    private func show(studio key: Studio.Key) {
+        photo = nil
+        studioKey = key
+        studioProblem = nil
+        screen = .studio
+        chooseInStudio()
+        guard studios[key]?.complete != true, studioLoading != key else { return }
+        if sample {
+            studios[key] = SampleData.studio
+            return chooseInStudio()
+        }
+        studioTask?.cancel()
+        studioLoading = key
+        let store = StoreAPI(region: region)
+        studioTask = Task {
+            defer { if studioLoading == key, !Task.isCancelled { studioLoading = nil } }
+            do {
+                let known: Studio.Key
+                if key.kind == .followed { known = Studio.Key(kind: try await store.kind(of: key.name), name: key.name) } else { known = key }
+                async let about = store.studio(known)
+                var (ids, total) = try await store.games(of: known, from: 0)
+                var studio = await about, seen: Set<Int> = [], start = 0
+                studio.kind = known.kind
+                studio.total = total
+                while true { // the first hundred is shown at once, the others follow
+                    let new = ids.filter { seen.insert($0).inserted }
+                    let items = try await CatalogAPI(region: store.region).items(new)
+                    guard !Task.isCancelled, store.region == region else { return }
+                    studio.games += new.compactMap { items[$0]?.hit }
+                    start += 100
+                    studio.complete = start >= total || ids.isEmpty
+                    studios[key] = studio
+                    chooseInStudio()
+                    if studio.complete { return }
+                    try await Task.sleep(for: .milliseconds(300)) // the store does not like haste
+                    (ids, total) = try await store.games(of: known, from: start)
+                }
+            } catch {
+                if Task.isCancelled { return }
+                // what has come stays, and is asked for again the next time
+                if studios[key] == nil { studioProblem = "The page of the studio did not load. Go back and open it again." }
+            }
+        }
+    }
+
+    private func chooseInStudio() {
+        guard screen == .studio else { return }
+        if studioGames.contains(where: { $0.id == hitId }), art != nil { return } // more games came, the chosen one stays
+        if !studioGames.contains(where: { $0.id == hitId }) { hitId = studioGames.first?.id }
+        showHit()
     }
 
     /// The name on the button that leads back.
@@ -813,6 +897,7 @@ final class AppModel {
         case .game(let id): games.first { $0.id == id }?.name ?? "Library"
         case .page(let id): storeCards.first { $0.id == id }?.name ?? "Library"
         case .discover: "Discover"
+        case .studio(let key): key.name
         case nil: "Library"
         }
     }
@@ -825,6 +910,7 @@ final class AppModel {
         case .game(let id): open(game: id)
         case .page(let id): open(hit: id)
         case .discover: return go(.discover)
+        case .studio(let key): show(studio: key)
         }
         cameFrom = rest
     }
@@ -876,7 +962,7 @@ final class AppModel {
         if photo != nil { return closePhoto() }
         switch screen {
         case .achievements: go(.game)
-        case .page: leavePage()
+        case .page, .studio: leavePage()
         case .game, .mac, .discover, .account: go(.library)
         case .library: break
         }
@@ -905,6 +991,10 @@ final class AppModel {
             moveInLibrary(direction)
         } else if screen == .discover {
             if let id = next(shownDiscoveries.map(\.id), from: hitId, across: columns[.discover] ?? 1) { hitId = id; showHit() }
+        } else if screen == .studio {
+            if let id = next(studioGames.map(\.id), from: hitId, across: columns[.studio] ?? 1) { hitId = id; showHit() }
+        } else if screen == .page, case .studio = cameFrom.last {
+            if let id = next(studioGames.map(\.id), from: hitId) { hitId = id; showHit() }
         } else if screen == .page, case .discover = cameFrom.last {
             if let id = next(shownDiscoveries.map(\.id), from: hitId) { hitId = id; showHit() }
         } else if screen == .page {
@@ -926,7 +1016,7 @@ final class AppModel {
         case .games: games.count
         case .mac: macGames.count
         case .wishes: wishlist.count
-        case .achievements, .discover: 0
+        case .achievements, .discover, .studio: 0
         }
     }
 
@@ -935,7 +1025,7 @@ final class AppModel {
         case .games: games.firstIndex { $0.id == gameId }
         case .mac: macGames.firstIndex { $0.id == macId }
         case .wishes: wishlist.firstIndex { $0.id == hitId }
-        case .achievements, .discover: nil
+        case .achievements, .discover, .studio: nil
         }
     }
 
@@ -945,7 +1035,7 @@ final class AppModel {
         case .games: gameId = games[index].id; showGame()
         case .mac: macId = macGames[index].id
         case .wishes: hitId = wishlist[index].id; showHit()
-        case .achievements, .discover: break
+        case .achievements, .discover, .studio: break
         }
     }
 
@@ -1009,6 +1099,7 @@ final class AppModel {
             case .achievements: if let achievementId { open(achievement: achievementId) }
             case .page, .mac: if photo == nil { open(photo: 0) }
             case .discover: if let hitId, shownDiscoveries.contains(where: { $0.id == hitId }) { open(discovered: hitId) }
+            case .studio: if let hit, studioGames.contains(where: { $0.id == hit.id }) { open(from: hit) }
             case .account: return false
             }
         case .achievements:
@@ -1117,6 +1208,7 @@ final class AppModel {
             do {
                 ids = try await session.wishlist()
                 sure = true
+                if let numbers = session.followed { Task { await loadFollowed(numbers) } }
             } catch {
                 if error as? APIError == .signedOut { signedIn = false }
             }
@@ -1140,6 +1232,19 @@ final class AppModel {
         wishlist = Self.sorted(all)
         cache?.write(wishlist, "wishlist")
         if onWishes, hit == nil { group = .games }
+    }
+
+    private func loadFollowed(_ ids: [Int]) async {
+        let known = Dictionary(followed.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        var all = ids.compactMap { known[$0] }
+        followed = all
+        let store = StoreAPI(region: region)
+        for id in ids where known[id] == nil { // one after another: the names are kept, so it happens once
+            guard signedIn else { return }
+            if let studio = await store.followed(id) { all.append(studio) }
+        }
+        followed = all.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+        cache?.write(followed, "followed")
     }
 
     nonisolated static func wished(steam: [Int], kept: [Int]) -> [Int] { steam + kept.filter { !steam.contains($0) } }
@@ -1177,6 +1282,8 @@ final class AppModel {
 
     func signOut() {
         signedIn = false
+        followed = []
+        cache?.write(followed, "followed")
         Task { await session.signOut() }
     }
 
@@ -1248,11 +1355,32 @@ final class AppModel {
         case .library where group == .games, .game, .achievements:
             guard let game else { return }
             let ready = installed.contains(game.id)
-            ask(ready ? .play(game.id) : .install(game.id), saying: ready ? "Starting \(game.name)" : "Installing \(game.name) in Steam")
-        case .library, .page, .discover:
+            if ready { play(game.id, game.name) } else { ask(.install(game.id), saying: "Installing \(game.name) in Steam") }
+        case .library, .page, .discover, .studio:
             guard let hit else { return }
             if owns(hit.id) { open(game: hit.id) } else { ask(.store(hit.id), saying: "Opening \(hit.name) in Steam") }
         case .account: break
+        }
+    }
+
+    func hasDemo(_ id: Int) -> Bool { installed.contains(id) }
+
+    /// Steam installs a demo like a game, and then it can be played from here.
+    func openDemo(of page: StorePage) {
+        guard let demo = page.demo else { return }
+        let ready = hasDemo(demo)
+        if ready { play(demo, "the demo of " + page.name) } else { ask(.install(demo), saying: "Installing the demo of \(page.name) in Steam") }
+    }
+
+    /// Without Steam when that is wanted and possible. A game that ends at once needs Steam after all.
+    private func play(_ id: Int, _ name: String) {
+        guard directPlay, !sample else { return ask(.play(id), saying: "Starting \(name)") }
+        status = "Starting \(name)"
+        used += 1
+        Task {
+            let app = await Task.detached { SteamClient.app(of: id) }.value
+            if let app, await SteamClient.open(app, id: id) { return }
+            ask(.play(id), saying: "\(name) starts through Steam")
         }
     }
 

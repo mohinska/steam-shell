@@ -121,6 +121,8 @@ struct StorePage: Codable, Hashable, Sendable {
     let dlcIds: [Int]
     /// asked after the page itself
     var dlc: [StoreHit] = []
+    /// the number of the demo, which Steam installs like a game
+    var demo: Int?
 
     struct Photo: Codable, Hashable, Sendable { let small: URL, full: URL }
 }

@@ -89,14 +89,58 @@ final class CoreTests: XCTestCase {
         XCTAssertNil(try ReviewsAPI.read(data(#"{"response":{}}"#)).summary)
     }
 
+    func testWhatAStudioSays() throws {
+        let page = """
+        <head><meta property="og:title" content="Steam Developer: House"><meta property="og:description" content="We &amp; geese"><meta property="og:image" content="https://a.steamstatic.com/x.jpg"></head>
+        <a href="https://store.steampowered.com/app/7">Game</a><a class="x" href="https://steamcommunity.com/linkfilter/?u=https%3A%2F%2Fhouse.example%2F">Site</a>
+        <a href="https://www.youtube.com/house">Videos</a><a href="https://www.youtube.com/house">Again</a><div id="footer"><a href="https://twitter.com/steam">Steam</a></div>
+        """
+        let studio = try XCTUnwrap(Studio.read(page))
+        XCTAssertEqual(studio.about, "We & geese")
+        XCTAssertEqual(studio.links.map(\.name), ["house.example", "YouTube"])
+        XCTAssertNil(Studio.read(#"<meta property="og:title" content="Steam Search">"#), "it has no page of its own")
+    }
+
+    @MainActor
+    func testStudiosThatAreFollowed() throws {
+        XCTAssertEqual(SteamSession.readFollowed(data(#"{"rgWishlist":[],"rgCreatorsFollowed":[6638525]}"#)), [6638525])
+        XCTAssertNil(SteamSession.readFollowed(data("{}")))
+        XCTAssertEqual(Followed.address(6638525).absoluteString, "https://steamcommunity.com/gid/103582791436159933/memberslistxml/?xml=1")
+        let xml = "<memberList><groupDetails><groupName><![CDATA[Some House]]></groupName><avatarFull><![CDATA[https://a.example/x.jpg]]></avatarFull></groupDetails></memberList>"
+        XCTAssertEqual(Followed.read(xml, id: 5), Followed(id: 5, name: "Some House", picture: URL(string: "https://a.example/x.jpg")))
+        XCTAssertNil(Followed.read("<html>", id: 5))
+        XCTAssertNil(Maker.followed.page("House"))
+    }
+
+    @MainActor
+    func testTheWayThroughAStudio() {
+        let model = AppModel()
+        model.startSample()
+        model.open(game: 9)
+        model.open(studio: .init(kind: .developer, name: "Sample Studio"))
+        XCTAssertEqual(model.screen, .studio)
+        XCTAssertEqual(model.hitId, SampleData.studio.games.first?.id)
+        XCTAssertTrue(model.handle(.right))
+        XCTAssertEqual(model.hitId, SampleData.studio.games[1].id)
+        XCTAssertTrue(model.handle(.open))
+        XCTAssertEqual(model.screen, .page)
+        XCTAssertEqual(model.backTitle, "Sample Studio")
+        XCTAssertTrue(model.handle(.back))
+        XCTAssertEqual(model.screen, .studio)
+        XCTAssertTrue(model.handle(.back))
+        XCTAssertEqual(model.screen, .game)
+        XCTAssertEqual(model.gameId, 9)
+    }
+
     func testPagesOfStudios() {
         XCTAssertEqual(Maker.developer.page("House House")?.absoluteString, "https://store.steampowered.com/developer/House%20House")
         XCTAssertNil(Maker.publisher.page(""))
     }
 
     func testTheWholeSearchOfTheStore() throws {
-        let ids = try StoreAPI.readAll(data(#"{"success":1,"results_html":"<a data-ds-appid=\"400\"></a><a data-ds-appid=\"620\"></a><a data-ds-appid=\"400\"></a>","total_count":2}"#))
+        let (ids, total) = try StoreAPI.readAll(data(#"{"success":1,"results_html":"<a data-ds-appid=\"400\"></a><a data-ds-appid=\"620\"></a><a data-ds-appid=\"400\"></a>","total_count":2}"#))
         XCTAssertEqual(ids, [400, 620])
+        XCTAssertEqual(total, 2)
         XCTAssertThrowsError(try StoreAPI.readAll(data("<html>")))
     }
 
@@ -119,7 +163,7 @@ final class CoreTests: XCTestCase {
         let page = try StoreAPI.readPage(data("""
         {"7":{"success":true,"data":{"name":"N","short_description":"You &amp; <b>me</b> &quot;now&quot;","header_image":"https://x.y/h.jpg",
          "price_overview":{"currency":"UAH","initial":100,"final":100,"discount_percent":0},"platforms":{"windows":true,"mac":false,"linux":true},
-         "controller_support":"full","dlc":[8,9],"categories":[{"id":2,"description":"Single-player"},{"id":1,"description":"Multi-player"},
+         "controller_support":"full","dlc":[8,9],"demos":[{"appid":"77","description":""}],"categories":[{"id":2,"description":"Single-player"},{"id":1,"description":"Multi-player"},
            {"id":9,"description":"Co-op"},{"id":38,"description":"Online Co-op"},{"id":22,"description":"Steam Achievements"}],
          "supported_languages":"English<strong>*</strong>, Ukrainian, Spanish - Spain<br><strong>*</strong>languages with full audio support",
          "website":"https://www.seven.net","developers":["Us"],"publishers":["Them","Others"],
@@ -136,6 +180,7 @@ final class CoreTests: XCTestCase {
         XCTAssertEqual(page.controller, "Full support")
         XCTAssertEqual(page.languages, [.init(name: "English", voiced: true), .init(name: "Ukrainian", voiced: false), .init(name: "Spanish - Spain", voiced: false)])
         XCTAssertEqual(page.dlcIds, [8, 9])
+        XCTAssertEqual(page.demo, 77)
         XCTAssertEqual(try JSONDecoder().decode(StorePage.self, from: JSONEncoder().encode(page)), page, "it is kept on disk")
         XCTAssertEqual(page.platforms.names, "Windows, Linux")
         XCTAssertEqual(page.requirements.systems.map(\.name), ["Windows"], "not for a system without the game, nor an empty one")
@@ -181,6 +226,22 @@ final class CoreTests: XCTestCase {
         try manifest(20, 6, in: other) // installed, an update waits
         try manifest(30, 1026, in: home) // still downloading
         XCTAssertEqual(SteamClient.installed(home: home), [10, 20])
+
+        func game(_ id: Int, _ folder: String, _ apps: [String]) throws {
+            try data("\"AppState\" { \"appid\" \"\(id)\" \"installdir\" \"\(folder)\" \"StateFlags\" \"4\" }")
+                .write(to: other.appending(path: "steamapps/appmanifest_\(id).acf"))
+            for app in apps {
+                try FileManager.default.createDirectory(at: other.appending(path: "steamapps/common/\(folder)/\(app)/Contents"), withIntermediateDirectories: true)
+            }
+        }
+        try game(40, "Observer", ["Observer.app"])
+        try game(50, "Two", ["bin/Two Game.app", "Crash Reporter.app"])
+        try game(60, "Many", ["One.app", "Other.app"])
+        try game(70, "Files", ["data"])
+        XCTAssertEqual(SteamClient.app(of: 40, home: home)?.lastPathComponent, "Observer.app")
+        XCTAssertEqual(SteamClient.app(of: 50, home: home)?.lastPathComponent, "Two Game.app")
+        XCTAssertNil(SteamClient.app(of: 60, home: home), "it is not clear which one is the game")
+        XCTAssertNil(SteamClient.app(of: 70, home: home))
     }
 
     func testAccountText() {

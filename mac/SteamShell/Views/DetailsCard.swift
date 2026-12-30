@@ -2,6 +2,7 @@ import SwiftUI
 
 /// Who made the game and when, and where to read more. The links open in the browser.
 struct DetailsCard: View {
+    let model: AppModel
     let page: StorePage
     let gameId: Int
 
@@ -38,24 +39,22 @@ struct DetailsCard: View {
         }
     }
 
-    /// Each studio leads to its page in the store.
+    /// Each studio leads to its page.
     @ViewBuilder private func makers(_ name: String, _ studios: [String], _ kind: Maker) -> some View {
         let studios = studios.filter { !$0.isEmpty }
         if !studios.isEmpty {
             VStack(alignment: .leading, spacing: 2) {
                 Text(name).font(.system(size: 12)).foregroundStyle(.secondary)
                 ForEach(studios, id: \.self) { studio in
-                    if let url = kind.page(studio) {
-                        Link(destination: url) {
-                            HStack(alignment: .firstTextBaseline, spacing: 5) {
-                                Text(studio).fontWeight(.semibold).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
-                                Image(systemName: "arrow.up.right").font(.system(size: 10, weight: .semibold)).foregroundStyle(.secondary)
-                            }
-                            .contentShape(.rect)
+                    Button { model.open(studio: .init(kind: kind, name: studio)) } label: {
+                        HStack(alignment: .firstTextBaseline, spacing: 5) {
+                            Text(studio).fontWeight(.semibold).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
+                            Image(systemName: "chevron.right").font(.system(size: 10, weight: .semibold)).foregroundStyle(.secondary)
                         }
-                        .foregroundStyle(.primary)
-                        .help("Open the page of \(studio) in the store")
+                        .contentShape(.rect)
                     }
+                    .buttonStyle(PressStyle())
+                    .help("Games of \(studio)")
                 }
             }
         }

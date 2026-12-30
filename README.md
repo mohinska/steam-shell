@@ -18,6 +18,7 @@ A native macOS app that stands in front of Steam: the library opens at once from
 - **Achievements:** what was unlocked and when, and what is left, the most common first; each one up close, with how rare it is
 - **One panel for everything:** `⌘K` searches the library and the store together
 - **About a game:** the systems it runs on and their requirements, who made it, ways to play, controller, languages, DLC, its site and channels
+- **Studios:** the developer and the publisher of a game lead to all their games
 - **Reviews:** how many players like a game, and what the most helpful ones say
 - **Store pages** with photos and the price of your region; buying opens Steam
 - **Light and dark** theme; the library is there without a connection too

@@ -14,6 +14,10 @@ struct AccountView: View {
                     group("This Mac") {
                         line("Theme") { ThemeSwitch(chosen: $model.theme, width: Self.wide) }
                         line("Hide Steam when a game starts") { toggle("Hide Steam when a game starts", $model.quietSteam) }
+                        line("Start games without Steam") {
+                            toggle("Start games without Steam", $model.directPlay)
+                                .help("Faster. Without a running Steam hours, achievements and cloud saves do not count.")
+                        }
                         line("Open at login") { toggle("Open at login", $model.atLogin) }
                         line("Global shortcut", last: true) {
                             ChoiceButton(title: "Global shortcut", options: HotKey.Choice.allCases.map { ($0, $0.rawValue) }, chosen: $model.hotKey, width: Self.wide)

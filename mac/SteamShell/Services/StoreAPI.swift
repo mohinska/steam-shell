@@ -12,16 +12,46 @@ struct StoreAPI: Sendable {
     }
 
     /// `search` is quick but knows only the first few; this is the search page of the store, up to fifty games.
-    func searchAll(_ text: String) async throws -> [Int] {
+    func searchAll(_ text: String) async throws -> [Int] { try await results(["term": text], count: 50).ids }
+
+    /// What a studio says about itself. Without a page of its own there is nothing.
+    func studio(_ key: Studio.Key) async -> Studio {
+        guard var url = key.kind.page(key.name) else { return Studio() }
+        url.append(queryItems: [URLQueryItem(name: "l", value: "english")])
+        guard let html = try? await Web.data(url) else { return Studio() }
+        return Studio.read(String(decoding: html, as: UTF8.self)) ?? Studio()
+    }
+
+    /// Developer or publisher: whichever has more games under this name.
+    func kind(of name: String) async throws -> Maker {
+        async let made = games(of: .init(kind: .developer, name: name), from: 0)
+        async let published = games(of: .init(kind: .publisher, name: name), from: 0)
+        let counts = try await (made.total, published.total)
+        return counts.1 > counts.0 ? .publisher : .developer
+    }
+
+    func followed(_ id: Int) async -> Followed? {
+        guard let data = try? await Web.data(Followed.address(id)) else { return nil }
+        return Followed.read(String(decoding: data, as: UTF8.self), id: id)
+    }
+
+    /// The numbers of a hundred games of a studio from the given one on, and how many it has.
+    func games(of key: Studio.Key, from start: Int) async throws -> (ids: [Int], total: Int) {
+        try await results([key.kind.rawValue: key.name], from: start, count: 100)
+    }
+
+    private func results(_ what: [String: String], from start: Int = 0, count: Int) async throws -> (ids: [Int], total: Int) {
         var url = URL(string: "https://store.steampowered.com/search/results/")!
-        let query = ["term": text, "start": "0", "count": "50", "infinite": "1", "category1": "998", "l": "english", "cc": region]
-        url.append(queryItems: query.map { URLQueryItem(name: $0.key, value: $0.value) })
+        let how = ["start": "\(start)", "count": "\(count)", "infinite": "1", "category1": "998", "l": "english", "cc": region]
+        url.append(queryItems: what.merging(how) { first, _ in first }.map { URLQueryItem(name: $0.key, value: $0.value) })
         return try Self.readAll(await Web.data(url))
     }
 
-    static func readAll(_ data: Data) throws -> [Int] {
-        struct Answer: Decodable { let results_html: String }
-        return Discover.ids(in: try JSONDecoder().decode(Answer.self, from: data).results_html, without: 0)
+    static func readAll(_ data: Data) throws -> (ids: [Int], total: Int) {
+        struct Answer: Decodable { let results_html: String, total_count: Int? }
+        let answer = try JSONDecoder().decode(Answer.self, from: data)
+        let ids = Discover.ids(in: answer.results_html, without: 0)
+        return (ids, answer.total_count ?? ids.count)
     }
 
     func page(_ id: Int) async throws -> StorePage {
@@ -78,6 +108,16 @@ struct StoreAPI: Sendable {
             let platforms: [String: Bool]?, genres: [Genre]?, screenshots: [Shot]?, release_date: Release?, achievements: Count?
             struct Category: Decodable { let id: Int, description: String }
             let categories: [Category]?, controller_support: String?, supported_languages: String?, dlc: [Int]?
+            /// the number comes as a number or as text, and without it the page is still good
+            struct Demo: Decodable {
+                let id: Int?
+                enum CodingKeys: CodingKey { case appid }
+                init(from decoder: Decoder) throws {
+                    let box = try? decoder.container(keyedBy: CodingKeys.self)
+                    id = (try? box?.decode(Int.self, forKey: .appid)) ?? (try? box?.decode(String.self, forKey: .appid)).flatMap { Int($0) }
+                }
+            }
+            let demos: [Demo]?
             let website: String?, developers: [String]?, publishers: [String]?
             let mac_requirements: Needs?, pc_requirements: Needs?, linux_requirements: Needs?
         }
@@ -105,6 +145,7 @@ struct StoreAPI: Sendable {
             },
             links: [body.website.flatMap { GameLink($0, name: "Website") }].compactMap { $0 },
             modes: Features.modes(categories), controller: Features.controller(categories, field: body.controller_support),
-            languages: Language.list(body.supported_languages ?? ""), dlcIds: body.dlc ?? [])
+            languages: Language.list(body.supported_languages ?? ""), dlcIds: body.dlc ?? [],
+            demo: body.demos?.lazy.compactMap(\.id).first)
     }
 }

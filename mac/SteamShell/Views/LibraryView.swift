@@ -167,7 +167,7 @@ struct GameView: View {
                             ReviewsCard(model: model, gameId: game.id).id(game.id)
                         }
                         .frame(maxWidth: 640)
-                        if let page = model.pages[game.id] { DetailsCard(page: page, gameId: game.id).id(game.id).frame(width: 250) }
+                        if let page = model.pages[game.id] { DetailsCard(model: model, page: page, gameId: game.id).id(game.id).frame(width: 250) }
                     }
                     SimilarCard(model: model, gameId: game.id).id(game.id).frame(maxWidth: 640 + Look.gap + 250)
                 }

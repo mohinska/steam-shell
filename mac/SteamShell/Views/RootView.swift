@@ -67,6 +67,7 @@ struct RootView: View {
         case .page: PageView(model: model)
         case .mac: MacGameView(model: model)
         case .discover: DiscoverView(model: model)
+        case .studio: StudioView(model: model)
         case .account: AccountView(model: model)
         }
     }

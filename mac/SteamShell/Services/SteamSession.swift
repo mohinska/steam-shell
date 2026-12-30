@@ -13,6 +13,8 @@ final class SteamSession: NSObject {
     /// called with the account when somebody has signed in
     var signedIn: (String) -> Void = { _ in }
     private var watching = false
+    /// the numbers of the studios that are followed; they come together with the wishlist
+    private(set) var followed: [Int]?
 
     override init() {
         let config = WKWebViewConfiguration()
@@ -53,7 +55,14 @@ final class SteamSession: NSObject {
         var request = URLRequest(url: url)
         request.setValue(cookie, forHTTPHeaderField: "Cookie")
         struct Answer: Decodable { let rgWishlist: [Int] }
-        return try JSONDecoder().decode(Answer.self, from: try await Web.data(request)).rgWishlist
+        let data = try await Web.data(request)
+        followed = Self.readFollowed(data)
+        return try JSONDecoder().decode(Answer.self, from: data).rgWishlist
+    }
+
+    static func readFollowed(_ data: Data) -> [Int]? {
+        struct Answer: Decodable { let rgCreatorsFollowed: [Int] }
+        return try? JSONDecoder().decode(Answer.self, from: data).rgCreatorsFollowed
     }
 
     func change(_ id: Int, add: Bool) async throws {

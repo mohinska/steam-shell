@@ -11,6 +11,7 @@ struct DiscoverView: View {
             ScrollViewReader { scroll in
                 ScrollView {
                     VStack(alignment: .leading, spacing: 14) {
+                        if !model.followed.isEmpty { FollowedRow(model: model) }
                         if model.shownDiscoveries.isEmpty {
                             Text("None of these run on a Mac.").foregroundStyle(.secondary).card()
                         } else {
@@ -78,8 +79,47 @@ struct DiscoverView: View {
                 Text(model.discoverProblem ?? "Nothing to go by yet").font(.system(size: 20, weight: .bold))
                 Text("Save a few games with W, and similar ones will show up here.").foregroundStyle(.secondary)
                 SmallButton(title: "Try again") { model.discover(again: true) }
+                if !model.followed.isEmpty { FollowedRow(model: model).frame(maxWidth: 640).padding(.top, 12) }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
+    }
+}
+
+/// The studios that are followed on Steam; each leads to its games.
+struct FollowedRow: View {
+    let model: AppModel
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 8) {
+                Text("Studios you follow").font(.system(size: 16, weight: .bold))
+                Text("\(model.followed.count)").foregroundStyle(.secondary).monospacedDigit()
+            }
+            .padding(.horizontal, 6)
+            ScrollView(.horizontal) {
+                LazyHStack(spacing: 10) {
+                    ForEach(model.followed) { studio in
+                        Button { model.open(studio: .init(kind: .followed, name: studio.name)) } label: {
+                            HStack(spacing: 10) {
+                                AsyncImage(url: studio.picture) { $0.resizable().aspectRatio(contentMode: .fit) } placeholder: { SpritePicture(seed: studio.id) }
+                                    .frame(width: 36, height: 36)
+                                    .clipShape(.rect(cornerRadius: 4))
+                                    .accessibilityHidden(true)
+                                Text(studio.name).fontWeight(.semibold).lineLimit(1)
+                            }
+                            .padding(.leading, 8)
+                            .padding(.trailing, 14)
+                            .frame(height: 52)
+                            .background(Look.card, in: .rect(cornerRadius: Look.corner))
+                        }
+                        .buttonStyle(PressStyle())
+                    }
+                }
+            }
+            .scrollIndicators(.never)
+            .frame(height: 52) // without it the row takes all the height it is offered
+        }
+        .padding(.bottom, 8)
     }
 }

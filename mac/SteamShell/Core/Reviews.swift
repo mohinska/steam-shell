@@ -38,9 +38,11 @@ struct Reviews: Hashable, Sendable {
 /// The page of a studio in the store. For one that has not made a page Steam shows the list of its games.
 enum Maker: String {
     case developer, publisher
+    /// a studio that is followed: Steam does not say which of the two it is
+    case followed
 
     func page(_ name: String) -> URL? {
-        guard !name.isEmpty, let safe = name.addingPercentEncoding(withAllowedCharacters: .alphanumerics) else { return nil }
+        guard self != .followed, !name.isEmpty, let safe = name.addingPercentEncoding(withAllowedCharacters: .alphanumerics) else { return nil }
         return URL(string: "https://store.steampowered.com/\(rawValue)/\(safe)")
     }
 }
