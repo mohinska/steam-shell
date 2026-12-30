@@ -44,7 +44,14 @@ struct PanelView: View {
         .padding(.horizontal, 20)
         .padding(.top, 96)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .onAppear { typing = true }
+        .defaultFocus($typing, true)
+        .task { // the window refuses while the panel is only appearing, and then `typing` falls back to false
+            for _ in 0..<10 {
+                typing = true
+                try? await Task.sleep(for: .milliseconds(30))
+                if typing || Task.isCancelled { return }
+            }
+        }
         .accessibilityAddTraits(.isModal)
     }
 
