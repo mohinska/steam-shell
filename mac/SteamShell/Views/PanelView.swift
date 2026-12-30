@@ -7,47 +7,52 @@ struct PanelView: View {
     @Environment(\.accessibilityReduceMotion) private var calm
 
     var body: some View {
-        ZStack(alignment: .top) {
-            Color.black.opacity(0.3).ignoresSafeArea().onTapGesture { model.closePanel() }.accessibilityHidden(true)
-            VStack(spacing: 0) {
-                HStack(spacing: 12) {
-                    TextField("Find a game or command", text: $model.query)
-                        .textFieldStyle(.plain)
-                        .font(.system(size: 20, weight: .medium))
-                        .focused($typing)
-                    if model.searching { DotSpinner() }
-                    SmallButton(title: "Close", keys: "Esc") { model.closePanel() }
-                }
-                .padding(.horizontal, 20)
-                .frame(height: 62)
-                Divider()
-                results.padding(10).animation(calm ? nil : .easeOut(duration: 0.1), value: model.highlighted)
-                if KeyHints.shared.shown {
-                    Divider()
-                    HStack(spacing: 20) {
-                        Text("↑↓ move")
-                        Text("↩ open")
-                        Text("⌘↩ play")
-                        Text(inStore ? "⌥↩ wishlist" : "⌥↩ achievements")
-                        Spacer()
-                    }
-                    .font(.system(size: 12))
-                    .foregroundStyle(.secondary)
-                    .padding(.horizontal, 20)
-                    .frame(height: 40)
-                    .transition(.opacity)
-                }
+        VStack(spacing: 0) {
+            HStack(spacing: 12) {
+                TextField("Find a game or command", text: $model.query)
+                    .textFieldStyle(.plain)
+                    .font(.system(size: 20, weight: .medium))
+                    .focused($typing)
+                if model.searching { DotSpinner() }
+                SmallButton(title: "Close", keys: "Esc") { model.closePanel() }
             }
-            .springy(KeyHints.shared.shown)
-            .background(.regularMaterial, in: .rect(cornerRadius: 14))
-            .overlay { RoundedRectangle(cornerRadius: 14).strokeBorder(.separator) }
-            .shadow(color: .black.opacity(0.3), radius: 30, y: 16)
-            .frame(maxWidth: 680)
             .padding(.horizontal, 20)
-            .padding(.top, 96)
+            .frame(height: 62)
+            Divider()
+            results.padding(10).animation(calm ? nil : .easeOut(duration: 0.1), value: model.highlighted)
+            if KeyHints.shared.shown {
+                Divider()
+                HStack(spacing: 20) {
+                    hint("↑↓", "move")
+                    hint("↩", "open")
+                    hint("⌘↩", "play")
+                    hint("⌥↩", inStore ? "wishlist" : "achievements")
+                    Spacer()
+                }
+                .font(.system(size: 12))
+                .foregroundStyle(.secondary)
+                .padding(.horizontal, 20)
+                .frame(height: 40)
+                .transition(.opacity)
+            }
         }
+        .animation(calm ? nil : .quick, value: KeyHints.shared.shown)
+        .background(.regularMaterial, in: .rect(cornerRadius: 14))
+        .overlay { RoundedRectangle(cornerRadius: 14).strokeBorder(.separator) }
+        .shadow(color: .black.opacity(0.3), radius: 30, y: 16)
+        .frame(maxWidth: 680)
+        .padding(.horizontal, 20)
+        .padding(.top, 96)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .onAppear { typing = true }
         .accessibilityAddTraits(.isModal)
+    }
+
+    private func hint(_ keys: String, _ what: String) -> some View {
+        HStack(spacing: 6) {
+            KeyCaps(keys)
+            Text(what)
+        }
     }
 
     /// the highlighted row is a game of the store

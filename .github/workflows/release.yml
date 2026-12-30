@@ -1,0 +1,41 @@
+# Every push to main becomes a new version, which the app then offers to install.
+name: Release
+
+on:
+  push:
+    branches: [main]
+    paths: [mac/**, .github/workflows/release.yml]
+  workflow_dispatch:
+
+concurrency:
+  group: release
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # the number of commits is the number of the build
+      - name: Test
+        run: bash mac/update.sh test
+      - name: Build
+        run: bash mac/update.sh build
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SPARKLE_KEY: ${{ secrets.SPARKLE_KEY }}
+        run: |
+          [ -n "$SPARKLE_KEY" ] || { echo "::error::The secret SPARKLE_KEY is missing, run: make key"; exit 1; }
+          tag="build-$(git rev-list --count HEAD)"
+          mkdir out
+          ditto -c -k --sequesterRsrc --keepParent DerivedData/Build/Products/Release/SteamShell.app out/SteamShell.zip
+          printf '%s' "$SPARKLE_KEY" | DerivedData/SourcePackages/artifacts/sparkle/Sparkle/bin/generate_appcast \
+            --ed-key-file - --download-url-prefix "https://github.com/$GITHUB_REPOSITORY/releases/download/$tag/" -o out/appcast.xml out
+          grep -q edSignature out/appcast.xml
+          gh release create "$tag" out/SteamShell.zip out/appcast.xml --target "$GITHUB_SHA" --title "$tag" --notes "$(git log -1 --format=%s)"

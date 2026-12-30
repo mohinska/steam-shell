@@ -9,7 +9,7 @@ struct RootView: View {
             if model.connecting {
                 ConnectView(model: model)
             } else {
-                NavigationSplitView {
+                NavigationSplitView(columnVisibility: columns) {
                     Sidebar(model: model).navigationSplitViewColumnWidth(min: 190, ideal: 230, max: 300)
                 } detail: {
                     ZStack {
@@ -18,6 +18,16 @@ struct RootView: View {
                     }
                     .animation(calm ? nil : .easeOut(duration: 0.18), value: model.screen)
                 }
+                .animation(calm ? nil : .easeOut(duration: 0.2), value: model.sidebarShown)
+            }
+        }
+        .overlay(alignment: .bottomTrailing) { UpdateBanner() }
+        .overlay { // apart from the panel, so it covers the whole window at once and only fades
+            if model.panelOpen {
+                Color.black.opacity(0.3).ignoresSafeArea()
+                    .onTapGesture { model.closePanel() }
+                    .accessibilityHidden(true)
+                    .transition(.opacity.animation(calm ? nil : .easeOut(duration: 0.15)))
             }
         }
         .overlay {
@@ -33,6 +43,11 @@ struct RootView: View {
         .sheet(isPresented: signingIn) { SignInView(model: model) }
         .animation(calm ? nil : .spring(duration: 0.22, bounce: 0.2), value: model.panelOpen)
         .animation(calm ? nil : .bounce, value: model.closeUp)
+    }
+
+    /// the button of the window changes it too
+    private var columns: Binding<NavigationSplitViewVisibility> {
+        Binding(get: { model.sidebarShown ? .all : .detailOnly }, set: { model.sidebarShown = $0 != .detailOnly })
     }
 
     private var signingIn: Binding<Bool> {

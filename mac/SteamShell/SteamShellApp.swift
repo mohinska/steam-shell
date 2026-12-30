@@ -27,6 +27,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil { return }
         HotKey.shared.action = { [weak self] in self?.showOrHide() }
         model.start()
+        if !SampleData.asked { Updates.shared.start() }
         keys = NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .flagsChanged]) { [weak self] event in
             if event.type == .flagsChanged {
                 KeyHints.shared.command(held: event.modifierFlags.contains(.command))
@@ -41,7 +42,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
-    func applicationDidBecomeActive(_ notification: Notification) { model.becameActive() }
+    func applicationDidBecomeActive(_ notification: Notification) {
+        model.becameActive()
+        Updates.shared.check()
+    }
 
     // after ⌘Tab the key is let go in another app
     func applicationDidResignActive(_ notification: Notification) { KeyHints.shared.command(held: false) }

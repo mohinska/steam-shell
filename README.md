@@ -31,6 +31,8 @@ make test      # run the tests
 make sample    # look around with made-up games, no key needed
 ```
 
+After that it updates itself: GitHub builds every push to `main`, and the app offers the new version with one button.
+
 On the first start the app asks for a free [Steam Web API key](https://steamcommunity.com/dev/apikey). It is kept in the macOS Keychain and sent only to Steam. After a rebuild macOS may ask once whether the new version may read it.
 
 ## Keys
@@ -45,6 +47,7 @@ On the first start the app asks for a free [Steam Web API key](https://steamcomm
 | `A` | achievements |
 | `W` | add to the wishlist or remove; `⌥↩` in the panel |
 | `⌘1` `⌘2` `⌘3` | library, discover, account |
+| `⌘B` | show or hide the sidebar |
 | `⌘R` | sync with Steam; in Discover other games |
 | `Esc` or a swipe to the right | back |
 | `⌃⌥S` | show or hide the app from anywhere (can be changed) |

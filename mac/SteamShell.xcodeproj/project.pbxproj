@@ -5,6 +5,7 @@
 	};
 	objectVersion = 77;
 	objects = {
+		57EA35E1100000000000001D /* Sparkle in Frameworks */ = {isa = PBXBuildFile; productRef = 57EA35E1100000000000001C /* Sparkle */; };
 		57EA35E11000000000000001 = {
 			isa = PBXContainerItemProxy;
 			containerPortal = 57EA35E11000000000000002;
@@ -28,6 +29,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				57EA35E1100000000000001D /* Sparkle in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -72,6 +74,9 @@
 				57EA35E11000000000000006,
 			);
 			name = SteamShell;
+			packageProductDependencies = (
+				57EA35E1100000000000001C /* Sparkle */,
+			);
 			productName = SteamShell;
 			productReference = 57EA35E11000000000000004;
 			productType = "com.apple.product-type.application";
@@ -118,6 +123,9 @@
 			);
 			mainGroup = 57EA35E11000000000000010;
 			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				57EA35E1100000000000001B /* Sparkle */,
+			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 57EA35E11000000000000011 /* Products */;
 			projectDirPath = "";
@@ -208,6 +216,7 @@
 				COMBINE_HIDPI_IMAGES = YES;
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "Steam Shell";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.games";
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
@@ -230,6 +239,7 @@
 				COMBINE_HIDPI_IMAGES = YES;
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "Steam Shell";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.games";
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
@@ -299,6 +309,19 @@
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
+		};
+		57EA35E1100000000000001B /* Sparkle */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/sparkle-project/Sparkle";
+			requirement = {
+				kind = exactVersion;
+				version = 2.11.2;
+			};
+		};
+		57EA35E1100000000000001C /* Sparkle */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 57EA35E1100000000000001B /* Sparkle */;
+			productName = Sparkle;
 		};
 	};
 	rootObject = 57EA35E11000000000000002 /* Project object */;

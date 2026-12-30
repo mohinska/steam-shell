@@ -12,6 +12,8 @@ enum Look {
 
 extension Animation {
     static let bounce = Animation.spring(duration: 0.32, bounce: 0.25)
+    /// for the keys, which have to be there as soon as ⌘ is held
+    static let quick = Animation.easeOut(duration: 0.1)
 }
 
 extension View {
@@ -59,13 +61,42 @@ struct PressStyle: ButtonStyle {
     }
 }
 
-/// The key of an action, seen only while ⌘ is held. Its place stays empty until then.
-struct Keys: View {
+/// Keys drawn like those of a keyboard, one cap for each.
+struct KeyCaps: View {
     let text: String
     init(_ text: String) { self.text = text }
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: 5)
+        HStack(spacing: 3) {
+            ForEach(Array(KeyNames.split(text).enumerated()), id: \.offset) { _, key in
+                Text(key)
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(Color.primary)
+                    .padding(.horizontal, 5)
+                    .frame(minWidth: 19)
+                    .frame(height: 18)
+                    .background {
+                        shape.fill(Color.primary.opacity(0.3)).offset(y: 1.5) // the side of the key
+                        shape.fill(Color(nsColor: .windowBackgroundColor))
+                        shape.fill(Color(nsColor: .controlColor))
+                        shape.strokeBorder(.separator)
+                    }
+            }
+        }
+        .fixedSize()
+    }
+}
+
+/// The keys of an action, seen only while ⌘ is held. Their place stays empty until then.
+struct Keys: View {
+    let text: String
+    @Environment(\.accessibilityReduceMotion) private var calm
+    init(_ text: String) { self.text = text }
+
     var body: some View {
         let shown = KeyHints.shared.shown
-        Text(text).font(.system(size: 12, weight: .medium)).opacity(shown ? 0.75 : 0).springy(shown).accessibilityHidden(true)
+        KeyCaps(text).opacity(shown ? 1 : 0).animation(calm ? nil : .quick, value: shown).accessibilityHidden(true)
     }
 }
 
@@ -77,18 +108,10 @@ private struct KeyBadge: View {
     var body: some View {
         let shown = KeyHints.shared.shown
         if let text {
-            Text(text)
-                .font(.system(size: 11, weight: .semibold))
-                .foregroundStyle(.primary)
-                .padding(.horizontal, 6)
-                .frame(minWidth: 20)
-                .frame(height: 18)
-                .background(.regularMaterial, in: .rect(cornerRadius: 5))
-                .overlay { RoundedRectangle(cornerRadius: 5).strokeBorder(.separator) }
-                .fixedSize()
-                .scaleEffect(shown || calm ? 1 : 0.6)
+            KeyCaps(text)
+                .scaleEffect(shown || calm ? 1 : 0.8)
                 .opacity(shown ? 1 : 0)
-                .springy(shown)
+                .animation(calm ? nil : .quick, value: shown)
                 .offset(x: 6, y: -9)
                 .allowsHitTesting(false)
                 .accessibilityHidden(true)

@@ -178,6 +178,7 @@ final class CoreTests: XCTestCase {
         XCTAssertEqual(Shortcut.of(Press(key: 19, command: true)), .discover)
         XCTAssertEqual(Shortcut.of(Press(key: 20, command: true)), .account)
         XCTAssertEqual(Shortcut.of(Press(key: 13)), .wish)
+        XCTAssertEqual(Shortcut.of(Press(key: 11, command: true)), .sidebar)
         XCTAssertNil(Shortcut.of(Press(key: 13, command: true)), "⌘W closes the window")
         XCTAssertNil(Shortcut.of(Press(key: 12, command: true)), "⌘Q belongs to macOS")
     }
@@ -237,6 +238,11 @@ final class CoreTests: XCTestCase {
             XCTAssertEqual(model.screen, screen)
         }
         XCTAssertFalse(model.closeUp)
+
+        XCTAssertTrue(model.handle(.sidebar))
+        XCTAssertFalse(model.sidebarShown)
+        XCTAssertTrue(model.handle(.sidebar))
+        XCTAssertTrue(model.sidebarShown)
 
         XCTAssertTrue(model.handle(.panel))
         model.query = "low"
@@ -429,6 +435,13 @@ final class CoreTests: XCTestCase {
         XCTAssertTrue(model.handle(.back))
         XCTAssertEqual(model.screen, .game)
         XCTAssertEqual(model.game?.id, own.id)
+    }
+
+    func testEveryKeyHasItsCap() {
+        XCTAssertEqual(KeyNames.split("⌘K"), ["⌘", "K"])
+        XCTAssertEqual(KeyNames.split("⌥↩"), ["⌥", "↩"])
+        XCTAssertEqual(KeyNames.split("Esc"), ["Esc"])
+        XCTAssertEqual(KeyNames.split(""), [])
     }
 
     @MainActor

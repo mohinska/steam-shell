@@ -1,6 +1,6 @@
 # Architecture
 
-SwiftUI and AppKit, macOS 14 or later, no third-party dependencies.
+SwiftUI and AppKit, macOS 14 or later, one dependency: [Sparkle](https://sparkle-project.org) for the updates.
 
 ```
 mac/SteamShell/Core      models and pure logic: keys, search, formats, dots, Steam's file format
@@ -23,4 +23,5 @@ mac/SteamShellTests      tests of the logic, with recorded answers; never the ne
 - **A sign-in only for the wishlist.** The key of the Web API may not change a wishlist. The person signs in on Steam's own page in a web view (`SteamSession.swift`); the app does not see the password. The session stays in the web storage of the app, goes only to the store, and "Sign out" in Account deletes it. It lasts a day; Steam renews it if "Remember me" was ticked.
 - **Steam starts hidden.** Games need it for the purchase, hours and achievements, so it runs in the background without a window.
 - **Discover goes by the wishlist.** Steam names games similar to each saved one (up to 12); the app counts how often a game comes up and how high. While fewer than four are saved, the most played games help. It shows forty at a time; `⌘R` or a new day brings the next ones, then the next dozen of the wishlist, and only when all were shown they start over.
-- **Signed for this Mac only.** No Apple account is needed; the app cannot be given to others like this.
+- **Updates from GitHub.** Every push to `main` is tested, built and released by `.github/workflows/release.yml`; the number of commits is the number of the build. Sparkle looks at the latest release and `UpdateBanner` offers it. `make key` once made the key that signs the updates: the private half is in the Keychain and in the secret `SPARKLE_KEY`, the public one in `mac/Info.plist`. If the private one is lost, the next version has to be installed by hand.
+- **No Apple account.** The app has only a local signature: macOS warns anyone who downloads it, and may ask about the Keychain again after an update.

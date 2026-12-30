@@ -96,6 +96,9 @@ final class AppModel {
     /// the way to the page that is open, when it was reached from another one
     private var cameFrom: [Place] = []
 
+    /// ⌘B hides it
+    var sidebarShown = true
+
     private(set) var panelOpen = false
     var query = "" { didSet { if query != oldValue { queryChanged() } } }
     private(set) var highlighted = 0
@@ -956,6 +959,7 @@ final class AppModel {
             if shortcut == .back, connected || sample { connecting = false; return true }
             return false
         }
+        if shortcut == .sidebar { sidebarShown.toggle(); return true }
         if panelOpen { return handleInPanel(shortcut) }
         switch shortcut {
         case .panel: openPanel()
@@ -991,6 +995,7 @@ final class AppModel {
         case .wish:
             guard inStore, let hit else { return false }
             toggleWish(hit)
+        case .sidebar: break // done above
         }
         return true
     }
@@ -1022,7 +1027,7 @@ final class AppModel {
             case .store(let hit): toggleWish(hit)
             default: break
             }
-        case .left, .right, .wish: return false
+        case .left, .right, .wish, .sidebar: return false
         }
         return true
     }
