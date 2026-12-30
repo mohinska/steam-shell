@@ -18,24 +18,37 @@ actor Art {
 
     func cached(_ id: Int) -> DotImage? { known[id] }
 
-    /// Newer games keep their pictures at other addresses; then the one from the page of the store is used.
     func dots(_ id: Int, other: URL? = nil) async -> DotImage? {
         if let image = known[id] { return image }
+        guard let image = await picture(id, other: other), let dots = Self.dots(from: image, cols: Self.cols, rows: Self.rows) else { return nil }
+        known[id] = dots
+        return dots
+    }
+
+    /// The picture itself, cut like the dots, so that one lies exactly on the other.
+    func original(_ id: Int, other: URL? = nil) async -> CGImage? {
+        guard let image = await picture(id, other: other) else { return nil }
+        let wide = CGFloat(image.width), tall = CGFloat(image.height), shape = CGFloat(Self.cols) / CGFloat(Self.rows)
+        let size = CGSize(width: min(wide, tall * shape), height: min(tall, wide / shape))
+        return image.cropping(to: CGRect(x: (wide - size.width) / 2, y: (tall - size.height) / 2, width: size.width, height: size.height))
+    }
+
+    /// Newer games keep their pictures at other addresses; then the one from the page of the store is used.
+    /// What was loaded once comes from the disk.
+    private func picture(_ id: Int, other: URL?) async -> CGImage? {
         let base = "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/\(id)/"
         for url in [URL(string: base + "library_hero.jpg"), URL(string: base + "header.jpg"), other].compactMap({ $0 }) {
             guard !Task.isCancelled else { return nil }
             guard let (data, response) = try? await Self.session.data(from: url),
-                  (response as? HTTPURLResponse)?.statusCode == 200, let image = Self.dots(from: data) else { continue }
-            known[id] = image
+                  (response as? HTTPURLResponse)?.statusCode == 200, let image = Self.image(data) else { continue }
             return image
         }
         return nil
     }
 
-    static func dots(from data: Data) -> DotImage? {
-        guard let source = CGImageSourceCreateWithData(data as CFData, nil),
-              let image = CGImageSourceCreateImageAtIndex(source, 0, nil) else { return nil }
-        return dots(from: image, cols: cols, rows: rows)
+    private static func image(_ data: Data) -> CGImage? {
+        guard let source = CGImageSourceCreateWithData(data as CFData, nil) else { return nil }
+        return CGImageSourceCreateImageAtIndex(source, 0, nil)
     }
 
     static func dots(from image: CGImage, cols: Int, rows: Int) -> DotImage? {

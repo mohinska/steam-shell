@@ -716,8 +716,7 @@ final class AppModel {
         guard !connecting, !signingIn, profilePart == nil else { return }
         closeUp = false
         photo = nil
-        query = ""
-        highlighted = 0
+        highlighted = 0 // the last query stays, the panel selects it
         panelOpen = true
     }
 

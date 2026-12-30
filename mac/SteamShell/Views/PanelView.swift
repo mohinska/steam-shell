@@ -53,7 +53,11 @@ struct PanelView: View {
             for _ in 0..<10 {
                 typing = true
                 try? await Task.sleep(for: .milliseconds(30))
-                if typing || Task.isCancelled { return }
+                if Task.isCancelled { return }
+                if typing { // the last query is selected: typing replaces it, an arrow or Enter goes on with it
+                    if !model.query.isEmpty { (NSApp.keyWindow?.firstResponder as? NSText)?.selectAll(nil) }
+                    return
+                }
             }
         }
         .accessibilityAddTraits(.isModal)

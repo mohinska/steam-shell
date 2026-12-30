@@ -10,7 +10,7 @@ struct PageView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: Look.gap) {
                     BackButton(title: model.backTitle) { model.leavePage() }
-                    DotPicture(image: model.art).frame(height: 264)
+                    HeroPicture(model: model, id: hit.id, other: page?.header)
                     HStack(spacing: 24) {
                         VStack(alignment: .leading, spacing: 4) {
                             Text(hit.name).font(.system(size: 32, weight: .bold)).lineLimit(2).minimumScaleFactor(0.7)

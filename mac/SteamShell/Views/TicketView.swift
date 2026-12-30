@@ -93,7 +93,7 @@ struct TicketView: View {
                     Text(model.profile?.name ?? "Your account").font(.system(size: 28, weight: .bold)).lineLimit(1).minimumScaleFactor(0.6)
                 }
                 Spacer(minLength: 0)
-                if !model.sample { SmallButton(title: "Edit", icon: "pencil") { model.editProfile() } }
+                if !model.sample { SmallButton(title: width > 660 ? "Edit profile" : "Edit", icon: "pencil", on: true) { model.editProfile() } }
             }
             ViewThatFits(in: .horizontal) { // a narrow window has no room for all three
                 numbers(3)

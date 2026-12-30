@@ -141,7 +141,7 @@ struct GameView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: Look.gap) {
                     BackButton(title: "Library") { model.go(.library) }
-                    DotPicture(image: model.art).frame(height: 264)
+                    HeroPicture(model: model, id: game.id)
                     HStack(spacing: 24) {
                         VStack(alignment: .leading, spacing: 4) {
                             Text(game.name).font(.system(size: 32, weight: .bold)).lineLimit(2).minimumScaleFactor(0.7)

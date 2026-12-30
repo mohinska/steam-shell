@@ -68,6 +68,41 @@ struct DotPicture: View {
     }
 }
 
+/// The wide picture on the page of a game: dots, and the real one while the pointer is over it.
+struct HeroPicture: View {
+    let model: AppModel
+    let id: Int
+    /// the picture from the page of the store, for games that have no other
+    var other: URL?
+    @State private var original: CGImage?
+    @State private var held = false
+    @Environment(\.accessibilityReduceMotion) private var calm
+
+    var body: some View {
+        DotPicture(image: model.art)
+            .overlay {
+                if let original {
+                    Image(decorative: original, scale: 1).resizable().interpolation(.high).aspectRatio(contentMode: .fill)
+                        .opacity(held ? 1 : 0)
+                        .allowsHitTesting(false)
+                }
+            }
+            .frame(height: 264)
+            .clipShape(.rect(cornerRadius: Look.corner))
+            .contentShape(.rect)
+            .onHover { held = $0 }
+            .animation(calm ? nil : .easeInOut(duration: 0.3), value: held)
+            .task(id: [String(id), other?.absoluteString ?? ""]) {
+                original = nil
+                guard !model.sample else { return }
+                try? await Task.sleep(for: .milliseconds(200)) // not for every game passed on the way
+                if Task.isCancelled { return }
+                let image = await Art.shared.original(id, other: other)
+                if !Task.isCancelled { original = image }
+            }
+    }
+}
+
 /// A small moving scene for a moment of waiting. With "reduce motion" it is a still picture.
 struct ScenePlayer: View {
     let scene: DotScene
