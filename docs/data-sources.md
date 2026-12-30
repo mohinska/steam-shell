@@ -20,4 +20,4 @@ Everything is free. Nothing is sent anywhere but to Steam, and to Apple the ids 
 - **Limits.** The Web API allows 100,000 requests a day. The store has no published limit; people report about 200 requests in 5 minutes, so the search waits for a pause in typing.
 - **The store may break.** Its addresses are not documented and can change without notice. The library does not depend on them.
 - **Private profiles.** With "Game details" not public, Steam may refuse achievements even to the owner's key.
-- **Key.** Only in the Keychain. Errors never contain the address of a request, because the key is part of it.
+- **Key.** Only in `~/Library/Application Support/SteamShell/web-api-key`, a file that other users of the Mac cannot read; it is left out of backups. Errors never contain the address of a request, because the key is part of it.

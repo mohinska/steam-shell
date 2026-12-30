@@ -36,7 +36,13 @@ struct AccountView: View {
                         }
                     }
                 }
-                Text(Self.version).font(.system(size: 12)).foregroundStyle(.secondary)
+                VStack(spacing: 10) {
+                    if !model.sample { SmallButton(title: "Check for updates") { Updates.shared.checkNow() } }
+                    Text(Updates.shared.note.isEmpty ? Self.version : Self.version + ". " + Updates.shared.note)
+                        .font(.system(size: 12))
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                }
             }
             .frame(maxWidth: 1000)
             .padding(.horizontal, 24)
@@ -88,7 +94,7 @@ struct ConnectView: View {
         VStack(alignment: .leading, spacing: 18) {
             ScenePlayer(scene: model.busy ? .run : .dive).frame(height: 144)
             Text("Connect your library").font(.system(size: 28, weight: .bold))
-            Text("Steam gives your games and achievements to apps that have your own free key. It stays in the Keychain of this Mac and goes only to Steam.")
+            Text("Steam gives your games and achievements to apps that have your own free key. It stays on this Mac and goes only to Steam.")
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
 

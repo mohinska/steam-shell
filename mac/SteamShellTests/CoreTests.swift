@@ -446,6 +446,18 @@ final class CoreTests: XCTestCase {
         XCTAssertEqual(Barcode.bars("", length: 190), [])
     }
 
+    func testTheKeyIsForItsOwnerOnly() throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let store = KeyStore(folder: folder)
+        XCTAssertNil(store.read())
+        XCTAssertTrue(store.save("ABC"))
+        XCTAssertTrue(store.save("DEF"), "a new key takes the place of the old one")
+        XCTAssertEqual(store.read(), "DEF")
+        let rights = try FileManager.default.attributesOfItem(atPath: store.file.path)[.posixPermissions] as? Int
+        XCTAssertEqual(rights, 0o600)
+    }
+
     func testEveryKeyHasItsCap() {
         XCTAssertEqual(KeyNames.split("⌘K"), ["⌘", "K"])
         XCTAssertEqual(KeyNames.split("⌥↩"), ["⌥", "↩"])

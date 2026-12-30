@@ -15,6 +15,8 @@ final class Updates: NSObject, SPUUserDriver {
     }
 
     private(set) var state = State.none
+    /// the answer to "Check for updates", or why there are none
+    private(set) var note = ""
 
     @ObservationIgnored private var updater: SPUUpdater?
     @ObservationIgnored private var answer: ((SPUUserUpdateChoice) -> Void)?
@@ -26,7 +28,11 @@ final class Updates: NSObject, SPUUserDriver {
 
     /// Without the public key (see `make key`) there is nothing to check an update with.
     func start() {
-        guard updater == nil, let key = Bundle.main.object(forInfoDictionaryKey: "SUPublicEDKey") as? String, !key.isEmpty else { return }
+        guard updater == nil else { return }
+        guard let key = Bundle.main.object(forInfoDictionaryKey: "SUPublicEDKey") as? String, !key.isEmpty else {
+            note = "Updates are off, this build has no key"
+            return
+        }
         let updater = SPUUpdater(hostBundle: .main, applicationBundle: .main, userDriver: self, delegate: nil)
         do {
             try updater.start()
@@ -34,14 +40,23 @@ final class Updates: NSObject, SPUUserDriver {
             check()
         } catch {
             NSLog("Updates do not work: %@", error.localizedDescription)
+            note = "Updates do not work: " + error.localizedDescription
         }
     }
 
-    /// Quietly, at most once in ten minutes: called whenever the app comes to the front.
+    /// Quietly, at most once a minute: called whenever the app comes to the front.
     func check() {
-        guard let updater, !updater.sessionInProgress, Date.now.timeIntervalSince(checked) > 600 else { return }
+        guard let updater, !updater.sessionInProgress, Date.now.timeIntervalSince(checked) > 60 else { return }
         checked = .now
         updater.checkForUpdatesInBackground()
+    }
+
+    /// Asked by the person, so it always says something.
+    func checkNow() {
+        guard let updater, !updater.sessionInProgress else { return }
+        checked = .now
+        note = "Checking"
+        updater.checkForUpdates()
     }
 
     func install() {
@@ -71,6 +86,7 @@ final class Updates: NSObject, SPUUserDriver {
     }
 
     func showUpdateFound(with appcastItem: SUAppcastItem, state: SPUUserUpdateState, reply: @escaping @Sendable (SPUUserUpdateChoice) -> Void) {
+        note = ""
         if agreed {
             agreed = false
             reply(.install)
@@ -100,12 +116,14 @@ final class Updates: NSObject, SPUUserDriver {
     func showUpdateNotFoundWithError(_ error: any Error, acknowledgement: @escaping () -> Void) {
         agreed = false
         state = .none
+        note = "This is the newest version"
         acknowledgement()
     }
 
     func showUpdaterError(_ error: any Error, acknowledgement: @escaping () -> Void) {
         NSLog("The update failed: %@", error.localizedDescription)
         agreed = false
+        note = error.localizedDescription
         state = .failed
         acknowledgement()
     }

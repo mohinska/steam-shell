@@ -212,7 +212,7 @@ final class AppModel {
         if SampleData.asked { return startSample() }
         HotKey.shared.use(hotKey)
         session.signedIn = { [weak self] account in self?.finishSignIn(account) }
-        guard let account = settings.string(forKey: "steamId"), let key = Keychain.read() else {
+        guard let account = settings.string(forKey: "steamId"), let key = KeyStore.shared.readOrMove() else {
             connecting = true
             return
         }
@@ -243,8 +243,8 @@ final class AppModel {
             }
             let api = SteamAPI(key: key, steamId: id)
             let games = try await api.games()
-            guard Keychain.save(key) else {
-                problem = "The key could not be saved in the Keychain."
+            guard KeyStore.shared.save(key) else {
+                problem = "The key could not be saved on this Mac."
                 return false
             }
             settings.set(id, forKey: "steamId")
