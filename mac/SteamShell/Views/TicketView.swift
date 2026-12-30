@@ -93,7 +93,7 @@ struct TicketView: View {
                     Text(model.profile?.name ?? "Your account").font(.system(size: 28, weight: .bold)).lineLimit(1).minimumScaleFactor(0.6)
                 }
                 Spacer(minLength: 0)
-                if !model.sample { SmallButton(title: width > 660 ? "Edit profile" : "Edit", icon: "pencil", on: true) { model.editProfile() } }
+                if !model.sample { edit }
             }
             ViewThatFits(in: .horizontal) { // a narrow window has no room for all three
                 numbers(3)
@@ -106,6 +106,26 @@ struct TicketView: View {
             if let last { fact("Last played", last.name + ", " + Format.played(last.lastPlayed).replacingOccurrences(of: "Played ", with: "")) }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// White in both themes; the edge and the shadow lift it off the white paper.
+    private var edit: some View {
+        Button { model.editProfile() } label: {
+            HStack(spacing: 7) {
+                Image(systemName: "pencil")
+                Text(width > 660 ? "Edit profile" : "Edit")
+            }
+            .font(.system(size: 13, weight: .semibold))
+            .foregroundStyle(.black)
+            .padding(.horizontal, 12)
+            .frame(height: 30)
+            .background {
+                RoundedRectangle(cornerRadius: Look.small).fill(.white).shadow(color: .black.opacity(0.18), radius: 2, y: 1)
+                RoundedRectangle(cornerRadius: Look.small).strokeBorder(.black.opacity(0.12))
+            }
+            .fixedSize()
+        }
+        .buttonStyle(PressStyle())
     }
 
     private func numbers(_ count: Int) -> some View {
