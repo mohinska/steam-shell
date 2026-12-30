@@ -35,6 +35,10 @@ actor Art {
     static func dots(from data: Data) -> DotImage? {
         guard let source = CGImageSourceCreateWithData(data as CFData, nil),
               let image = CGImageSourceCreateImageAtIndex(source, 0, nil) else { return nil }
+        return dots(from: image, cols: cols, rows: rows)
+    }
+
+    static func dots(from image: CGImage, cols: Int, rows: Int) -> DotImage? {
         var gray = [UInt8](repeating: 0, count: cols * rows)
         let drawn = gray.withUnsafeMutableBytes { bytes -> Bool in
             guard let context = CGContext(data: bytes.baseAddress, width: cols, height: rows, bitsPerComponent: 8,

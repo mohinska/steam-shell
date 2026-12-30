@@ -1,56 +1,61 @@
 import SwiftUI
 
+/// The ticket of the player, and the settings below it.
 struct AccountView: View {
     @Bindable var model: AppModel
     /// of every button and menu here
-    private static let wide: CGFloat = 170
+    private static let wide: CGFloat = 160
 
     var body: some View {
         ScrollView {
-            HStack(alignment: .top, spacing: Look.gap) {
-                VStack(alignment: .leading, spacing: 18) {
-                    Thumb(url: model.profile?.avatar, seed: 6, side: 88)
-                    Text(model.profile?.name ?? "Your account").font(.system(size: 26, weight: .bold)).lineLimit(2)
-                    number(model.games.count, "games in library").padding(.top, 60)
-                    number(model.unlockedInAll, "achievements unlocked")
-                }
-                .card(padding: 24)
-                .frame(width: 280)
-
-                VStack(spacing: 0) {
-                    line("Theme") { ThemeSwitch(chosen: $model.theme, width: Self.wide) }
-                    line("Hide Steam when a game starts") { toggle("Hide Steam when a game starts", $model.quietSteam) }
-                    line("Open at login") { toggle("Open at login", $model.atLogin) }
-                    line("Global shortcut") {
-                        ChoiceButton(title: "Global shortcut", options: HotKey.Choice.allCases.map { ($0, $0.rawValue) }, chosen: $model.hotKey, width: Self.wide)
-                    }
-                    line("Store region") {
-                        ChoiceButton(title: "Store region", options: StoreRegion.all.map { ($0.id, $0.label) }, chosen: $model.region, width: Self.wide)
-                    }
-                    line("Steam Web API key") {
-                        SmallButton(title: model.sample ? "Connect" : "Replace", width: Self.wide) { model.changeKey() }
-                    }
-                    if !model.sample {
-                        line("Sign-in for the wishlist") {
-                            SmallButton(title: model.signedIn ? "Sign out" : "Sign in", width: Self.wide) { model.signedIn ? model.signOut() : model.signIn() }
+            VStack(spacing: 30) {
+                TicketView(model: model)
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 380), spacing: Look.gap, alignment: .top)], spacing: 24) {
+                    group("This Mac") {
+                        line("Theme") { ThemeSwitch(chosen: $model.theme, width: Self.wide) }
+                        line("Hide Steam when a game starts") { toggle("Hide Steam when a game starts", $model.quietSteam) }
+                        line("Open at login") { toggle("Open at login", $model.atLogin) }
+                        line("Global shortcut", last: true) {
+                            ChoiceButton(title: "Global shortcut", options: HotKey.Choice.allCases.map { ($0, $0.rawValue) }, chosen: $model.hotKey, width: Self.wide)
                         }
                     }
-                    line("Password and Steam Guard", last: true) {
-                        SmallButton(title: "Open Steam", width: Self.wide) { model.openSteamAccount() }
+                    group("Steam") {
+                        line("Store region") {
+                            ChoiceButton(title: "Store region", options: StoreRegion.all.map { ($0.id, $0.label) }, chosen: $model.region, width: Self.wide)
+                        }
+                        if !model.sample {
+                            line("Sign-in for the wishlist") {
+                                SmallButton(title: model.signedIn ? "Sign out" : "Sign in", width: Self.wide) { model.signedIn ? model.signOut() : model.signIn() }
+                            }
+                        }
+                        line("Web API key") {
+                            SmallButton(title: model.sample ? "Connect" : "Replace", width: Self.wide) { model.changeKey() }
+                        }
+                        line("Password and Steam Guard", last: true) {
+                            SmallButton(title: "Open Steam", width: Self.wide) { model.openSteamAccount() }
+                        }
                     }
                 }
-                .card(padding: 0)
+                Text(Self.version).font(.system(size: 12)).foregroundStyle(.secondary)
             }
+            .frame(maxWidth: 1000)
             .padding(.horizontal, 24)
+            .padding(.top, 14)
             .padding(.bottom, 24)
+            .frame(maxWidth: .infinity)
         }
         .navigationTitle("Account")
     }
 
-    private func number(_ value: Int, _ label: String) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            DotNumber(text: "\(value)", dot: 8, label: label)
-            Text(label).foregroundStyle(.secondary).accessibilityHidden(true)
+    private static let version: String = {
+        let info = Bundle.main.infoDictionary ?? [:]
+        return "Steam Shell \(info["CFBundleShortVersionString"] as? String ?? ""), build \(info["CFBundleVersion"] as? String ?? "")"
+    }()
+
+    private func group(_ title: String, @ViewBuilder lines: () -> some View) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(title).font(.system(size: 16, weight: .bold)).padding(.horizontal, 6)
+            VStack(spacing: 0) { lines() }.card(padding: 0)
         }
     }
 
@@ -61,14 +66,14 @@ struct AccountView: View {
     private func line(_ title: String, last: Bool = false, @ViewBuilder control: () -> some View) -> some View {
         VStack(spacing: 0) {
             HStack(spacing: 20) {
-                Text(title).font(.system(size: 14, weight: .medium))
+                Text(title).font(.system(size: 14, weight: .medium)).lineLimit(1)
                 Spacer(minLength: 8)
                 control()
             }
-            .frame(height: 50)
+            .frame(height: 48)
             if !last { Divider() }
         }
-        .padding(.horizontal, 20)
+        .padding(.horizontal, 18)
     }
 }
 

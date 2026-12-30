@@ -437,6 +437,15 @@ final class CoreTests: XCTestCase {
         XCTAssertEqual(model.game?.id, own.id)
     }
 
+    func testTheBarcodeFitsAndStaysTheSame() {
+        let bars = Barcode.bars("76561190000000002", length: 190)
+        XCTAssertEqual(bars, Barcode.bars("76561190000000002", length: 190))
+        XCTAssertEqual(bars.first, Barcode.Bar(start: 0, thick: 2))
+        XCTAssertTrue(bars.allSatisfy { $0.start + $0.thick <= 190 })
+        XCTAssertGreaterThan(bars.last?.start ?? 0, 180, "it goes on to the end")
+        XCTAssertEqual(Barcode.bars("", length: 190), [])
+    }
+
     func testEveryKeyHasItsCap() {
         XCTAssertEqual(KeyNames.split("⌘K"), ["⌘", "K"])
         XCTAssertEqual(KeyNames.split("⌥↩"), ["⌥", "↩"])

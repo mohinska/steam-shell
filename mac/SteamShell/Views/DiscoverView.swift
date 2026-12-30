@@ -55,9 +55,10 @@ struct DiscoverView: View {
                 Card(title: item.hit.name, urls: model.headers(of: item.hit), seed: item.id, shape: 460.0 / 215, chosen: item.id == model.hitId) {
                     model.open(discovered: item.id)
                 } note: {
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(item.reason)
-                        StoreNote(model: model, hit: item.hit)
+                    HStack(spacing: 6) { // the reason gives way, the price is always whole
+                        Text(item.reason).help(item.reason)
+                        Spacer(minLength: 4)
+                        StoreNote(model: model, hit: item.hit, atEnd: true).fixedSize()
                     }
                 }
             }

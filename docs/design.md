@@ -5,6 +5,7 @@ A quiet macOS app with a few details from old displays. [The mockup](https://cla
 - **Colours of the system:** both themes, the accent and the sidebar come from macOS. Red marks only the last achievement.
 - **Dots.** The wide picture of a game is drawn as a dot matrix: ink on paper in the light theme, light on black in the dark one. A game without a picture gets a drawn scene.
 - **Numbers** that matter (hours, achievements) are on a dot-matrix display, 5 by 7 dots, drawn by the app.
+- **The account is a ticket:** the avatar in dots, the numbers, the most played game faint behind them, a stub with a barcode of the Steam number. It leans towards the pointer on a loose spring, and the avatar gets its colours meanwhile. The settings are below in two groups.
 - **Icons** are SF Symbols. The systems of a game are an apple, four panes and a terminal; the name shows under the pointer.
 - **The strip:** one line for every achievement, dark when unlocked. The lines are equally far apart for all games, so its length shows how many there are.
 - **Colour stays** in the covers of the cards, so that a game is found at a glance.
