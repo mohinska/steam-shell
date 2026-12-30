@@ -11,18 +11,6 @@ struct DiscoverView: View {
             ScrollViewReader { scroll in
                 ScrollView {
                     VStack(alignment: .leading, spacing: 14) {
-                        HStack(spacing: 10) {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text("Discover").font(.system(size: 18, weight: .bold))
-                                Text("Like the games you saved").foregroundStyle(.secondary)
-                            }
-                            Spacer()
-                            if model.discovering { DotSpinner() }
-                            SmallButton(title: "New games", keys: "⌘R", icon: "arrow.clockwise") { model.discover(again: true) }
-                            SmallButton(title: "Runs on Mac", icon: "apple.logo", on: model.onlyMac) { model.onlyMac.toggle() }
-                        }
-                        .padding(.horizontal, 6)
-                        .frame(minHeight: 44)
                         if model.shownDiscoveries.isEmpty {
                             Text("None of these run on a Mac.").foregroundStyle(.secondary).card()
                         } else {
@@ -30,14 +18,35 @@ struct DiscoverView: View {
                         }
                     }
                     .padding(.horizontal, 20)
+                    .padding(.top, 6)
                     .padding(.bottom, 24)
                     .springy(model.onlyMac)
                     .springy(model.discovered.first?.id)
                 }
+                .safeAreaInset(edge: .top, spacing: 0) { header }
                 .onChange(of: model.hitId) { _, id in if let id { scroll.scrollTo(id) } }
             }
             .navigationTitle("Discover")
         }
+    }
+
+    /// Stays at the top while the games scroll under it.
+    private var header: some View {
+        HStack(spacing: 10) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Discover").font(.system(size: 18, weight: .bold))
+                Text("Like the games you saved").foregroundStyle(.secondary)
+            }
+            Spacer()
+            if model.discovering { DotSpinner() }
+            SmallButton(title: "New games", keys: "⌘R", icon: "arrow.clockwise") { model.discover(again: true) }
+            SmallButton(title: "Runs on Mac", icon: "apple.logo", on: model.onlyMac) { model.onlyMac.toggle() }
+        }
+        .frame(minHeight: 44)
+        .padding(.horizontal, 26)
+        .padding(.bottom, 8)
+        .background(.bar)
+        .springy(model.onlyMac)
     }
 
     private var cards: some View {
