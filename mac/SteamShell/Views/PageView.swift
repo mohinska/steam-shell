@@ -15,12 +15,12 @@ struct PageView: View {
                         VStack(alignment: .leading, spacing: 4) {
                             Text(hit.name).font(.system(size: 32, weight: .bold)).lineLimit(2).minimumScaleFactor(0.7)
                             HStack(spacing: 12) {
-                                if let page { SystemIcons(platforms: page.platforms) }
                                 RatingNote(summary: model.reviews[hit.id]?.summary)
                                 price(page?.price ?? hit.price, free: page?.free ?? false)
                             }
                         }
                         Spacer(minLength: 0)
+                        if let page { SystemIcons(platforms: page.platforms) }
                         if !model.owns(hit.id) {
                             SmallButton(title: model.wishes(hit.id) ? "In wishlist" : "Add to wishlist", keys: "W",
                                         icon: model.wishes(hit.id) ? "heart.fill" : "heart") { model.toggleWish(hit) }

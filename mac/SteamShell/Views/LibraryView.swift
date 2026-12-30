@@ -146,12 +146,12 @@ struct GameView: View {
                         VStack(alignment: .leading, spacing: 4) {
                             Text(game.name).font(.system(size: 32, weight: .bold)).lineLimit(2).minimumScaleFactor(0.7)
                             HStack(spacing: 12) {
-                                if let platforms = model.pages[game.id]?.platforms { SystemIcons(platforms: platforms) }
                                 RatingNote(summary: model.reviews[game.id]?.summary)
                                 Text(Format.played(game.lastPlayed)).foregroundStyle(.secondary)
                             }
                         }
                         Spacer(minLength: 0)
+                        if let platforms = model.pages[game.id]?.platforms { SystemIcons(platforms: platforms) }
                         DotNumber(text: Format.hours(game.minutes), label: "Time played")
                         MainButton(title: model.actionTitle, keys: "⌘↩", used: model.used) { model.mainAction() }
                     }

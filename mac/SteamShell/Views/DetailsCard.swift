@@ -81,18 +81,17 @@ struct DLCCard: View {
     let model: AppModel
     let page: StorePage
     @State private var all = false
+    @AppStorage("dlcFolded") private var folded = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 10) {
-                Text("DLC").font(.system(size: 16, weight: .bold))
-                Text("\(max(page.dlcIds.count, page.dlc.count))").foregroundStyle(.secondary).monospacedDigit()
-                Spacer()
-                if page.dlc.count > 5 { SmallButton(title: all ? "Show less" : "Show all") { all.toggle() } }
+                FoldTitle(title: "DLC", count: "\(max(page.dlcIds.count, page.dlc.count))", folded: $folded)
+                if !folded, page.dlc.count > 5 { SmallButton(title: all ? "Show less" : "Show all") { all.toggle() } }
             }
             .frame(minHeight: 30)
-            .padding(.bottom, 8)
-            ForEach(all ? page.dlc : Array(page.dlc.prefix(5))) { item in
+            .padding(.bottom, folded ? 0 : 8)
+            ForEach(folded ? [] : all ? page.dlc : Array(page.dlc.prefix(5))) { item in
                 Divider()
                 Button { model.open(from: item) } label: {
                     HStack(spacing: 14) {
@@ -110,6 +109,7 @@ struct DLCCard: View {
         }
         .card()
         .springy(all)
+        .springy(folded)
     }
 }
 

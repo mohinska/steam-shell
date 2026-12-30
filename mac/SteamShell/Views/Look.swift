@@ -171,6 +171,29 @@ struct SmallButton: View {
     }
 }
 
+/// The title of a card that folds with a click. The card remembers it for all games.
+struct FoldTitle: View {
+    let title: String
+    var count: String?
+    @Binding var folded: Bool
+
+    var body: some View {
+        Button { folded.toggle() } label: {
+            HStack(spacing: 8) {
+                Image(systemName: "chevron.down").font(.system(size: 12, weight: .bold)).foregroundStyle(.secondary)
+                    .rotationEffect(.degrees(folded ? -90 : 0))
+                Text(title).font(.system(size: 16, weight: .bold))
+                if let count { Text(count).foregroundStyle(.secondary).monospacedDigit() }
+                Spacer(minLength: 0)
+            }
+            .frame(height: 30)
+            .contentShape(.rect)
+        }
+        .buttonStyle(PressStyle())
+        .accessibilityLabel("\(title), \(folded ? "folded" : "open")")
+    }
+}
+
 /// Leads one step up; Esc does the same.
 struct BackButton: View {
     let title: String

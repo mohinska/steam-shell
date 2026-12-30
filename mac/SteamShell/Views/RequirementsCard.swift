@@ -11,18 +11,7 @@ struct RequirementsCard: View {
         if let system = requirements.systems.first(where: { $0.name == chosen }) ?? requirements.systems.first {
             VStack(alignment: .leading, spacing: 16) {
                 HStack(spacing: 6) {
-                    Button { folded.toggle() } label: {
-                        HStack(spacing: 8) {
-                            Image(systemName: "chevron.down").font(.system(size: 12, weight: .bold)).foregroundStyle(.secondary)
-                                .rotationEffect(.degrees(folded ? -90 : 0))
-                            Text("System requirements").font(.system(size: 16, weight: .bold))
-                            Spacer(minLength: 0)
-                        }
-                        .frame(height: 30)
-                        .contentShape(.rect)
-                    }
-                    .buttonStyle(PressStyle())
-                    .accessibilityLabel("System requirements, \(folded ? "folded" : "open")")
+                    FoldTitle(title: "System requirements", folded: $folded)
                     if !folded { ForEach(requirements.systems, id: \.name) { item in
                         let on = item.name == system.name
                         Button { chosen = item.name } label: {

@@ -5,6 +5,7 @@ struct ReviewsCard: View {
     let model: AppModel
     let gameId: Int
     @State private var all = false
+    @AppStorage("reviewsFolded") private var folded = false
 
     var body: some View {
         let reviews = model.reviews[gameId]
@@ -12,14 +13,12 @@ struct ReviewsCard: View {
             if let reviews, let summary = reviews.summary {
                 VStack(alignment: .leading, spacing: 14) {
                     HStack(spacing: 10) {
-                        Text("Reviews").font(.system(size: 16, weight: .bold))
-                        Text(Self.count(summary.total)).foregroundStyle(.secondary).monospacedDigit()
-                        Spacer()
-                        if reviews.list.count > 3 { SmallButton(title: all ? "Show less" : "Show more") { all.toggle() } }
+                        FoldTitle(title: "Reviews", count: Self.count(summary.total), folded: $folded)
+                        if !folded, reviews.list.count > 3 { SmallButton(title: all ? "Show less" : "Show more") { all.toggle() } }
                     }
                     .frame(minHeight: 30)
-                    verdict(summary)
-                    if !reviews.list.isEmpty {
+                    verdict(summary) // stays when the card is folded
+                    if !folded, !reviews.list.isEmpty {
                         VStack(alignment: .leading, spacing: 0) {
                             ForEach(all ? reviews.list : Array(reviews.list.prefix(3))) { review in
                                 Divider()
@@ -27,10 +26,11 @@ struct ReviewsCard: View {
                             }
                         }
                     }
-                    if let url = URL(string: "https://steamcommunity.com/app/\(gameId)/reviews/") { Link("All reviews on Steam", destination: url) }
+                    if !folded, let url = URL(string: "https://steamcommunity.com/app/\(gameId)/reviews/") { Link("All reviews on Steam", destination: url) }
                 }
                 .card()
                 .springy(all)
+                .springy(folded)
             }
         }
         .task(id: gameId) { await model.findReviews(of: gameId) }
