@@ -65,7 +65,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             return false // a mouse wheel, or the page gliding on after the fingers left
         }
         let way: CGFloat = event.isDirectionInvertedFromDevice ? 1 : -1 // "natural" scrolling on or off
-        let allowed = phase == .began && !model.signingIn && !scrollsSideways(event)
+        let allowed = phase == .began && !model.signingIn && model.profilePart == nil && !scrollsSideways(event)
         return swipe.isBack(phase, right: event.scrollingDeltaX * way, down: event.scrollingDeltaY * way, allowed: allowed)
     }
 

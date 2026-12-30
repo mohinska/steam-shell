@@ -4,6 +4,10 @@ import SwiftUI
 struct PanelView: View {
     @Bindable var model: AppModel
     @FocusState private var typing: Bool
+    /// the line was chosen by the pointer, so there is no need to scroll to it
+    @State private var pointed = false
+    /// when the arrows last chose a line
+    @State private var moved = Date.distantPast
     @Environment(\.accessibilityReduceMotion) private var calm
 
     var body: some View {
@@ -81,25 +85,42 @@ struct PanelView: View {
                     .padding(.horizontal, 10)
             }
         } else {
-            VStack(spacing: 2) {
-                ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
-                    let chosen = index == model.highlighted
-                    Button { model.choose(row) } label: {
-                        HStack(spacing: 12) {
-                            picture(row)
-                            Text(row.title).font(.system(size: 15, weight: .semibold)).lineLimit(1)
-                            Spacer(minLength: 8)
-                            note(row, chosen: chosen)
-                        }
-                        .foregroundStyle(chosen ? AnyShapeStyle(.white) : AnyShapeStyle(.primary))
-                        .padding(.horizontal, 10)
-                        .frame(height: 46)
-                        .background(chosen ? AnyShapeStyle(Color.accentColor) : AnyShapeStyle(.clear), in: .rect(cornerRadius: 9))
+            ScrollViewReader { scroll in
+                ScrollView {
+                    LazyVStack(spacing: 2) {
+                        ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in line(row, index) }
                     }
-                    .buttonStyle(PressStyle())
-                    .onHover { if $0 { model.highlight(index) } }
+                }
+                .frame(height: min(CGFloat(rows.count) * 48 - 2, 430)) // nine lines, the last one cut to show that there are more
+                .onChange(of: model.highlighted) { _, index in
+                    if pointed { pointed = false; return }
+                    moved = .now
+                    if rows.indices.contains(index) { scroll.scrollTo(rows[index].id) }
                 }
             }
+        }
+    }
+
+    private func line(_ row: PanelRow, _ index: Int) -> some View {
+        let chosen = index == model.highlighted
+        return Button { model.choose(row) } label: {
+            HStack(spacing: 12) {
+                picture(row)
+                Text(row.title).font(.system(size: 15, weight: .semibold)).lineLimit(1)
+                Spacer(minLength: 8)
+                note(row, chosen: chosen)
+            }
+            .foregroundStyle(chosen ? AnyShapeStyle(.white) : AnyShapeStyle(.primary))
+            .padding(.horizontal, 10)
+            .frame(height: 46)
+            .background(chosen ? AnyShapeStyle(Color.accentColor) : AnyShapeStyle(.clear), in: .rect(cornerRadius: 9))
+        }
+        .buttonStyle(PressStyle())
+        .onHover { over in
+            // the lines also pass under a still pointer when the arrows scroll them
+            guard over, !chosen, Date.now.timeIntervalSince(moved) > 0.4 else { return }
+            pointed = true
+            model.highlight(index)
         }
     }
 

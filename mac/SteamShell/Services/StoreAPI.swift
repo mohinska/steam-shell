@@ -11,6 +11,19 @@ struct StoreAPI: Sendable {
         try Self.readHits(await get("storesearch", ["term": text]))
     }
 
+    /// `search` is quick but knows only the first few; this is the search page of the store, up to fifty games.
+    func searchAll(_ text: String) async throws -> [Int] {
+        var url = URL(string: "https://store.steampowered.com/search/results/")!
+        let query = ["term": text, "start": "0", "count": "50", "infinite": "1", "category1": "998", "l": "english", "cc": region]
+        url.append(queryItems: query.map { URLQueryItem(name: $0.key, value: $0.value) })
+        return try Self.readAll(await Web.data(url))
+    }
+
+    static func readAll(_ data: Data) throws -> [Int] {
+        struct Answer: Decodable { let results_html: String }
+        return Discover.ids(in: try JSONDecoder().decode(Answer.self, from: data).results_html, without: 0)
+    }
+
     func page(_ id: Int) async throws -> StorePage {
         try Self.readPage(await get("appdetails", ["appids": "\(id)"]), id: id)
     }

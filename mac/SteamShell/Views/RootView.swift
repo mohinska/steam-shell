@@ -41,6 +41,7 @@ struct RootView: View {
         }
         .animation(calm ? nil : .bounce, value: model.photo == nil)
         .sheet(isPresented: signingIn) { SignInView(model: model) }
+        .sheet(isPresented: editing) { ProfileEditView(model: model) }
         .animation(calm ? nil : .spring(duration: 0.22, bounce: 0.2), value: model.panelOpen)
         .animation(calm ? nil : .bounce, value: model.closeUp)
     }
@@ -52,6 +53,10 @@ struct RootView: View {
 
     private var signingIn: Binding<Bool> {
         Binding(get: { model.signingIn }, set: { if !$0, model.signingIn { model.cancelSignIn() } })
+    }
+
+    private var editing: Binding<Bool> {
+        Binding(get: { model.profilePart != nil }, set: { if !$0, model.profilePart != nil { model.closeProfile() } })
     }
 
     @ViewBuilder private var screen: some View {

@@ -120,10 +120,14 @@ extension SteamSession: WKHTTPCookieStoreObserver {
 extension SteamSession: WKNavigationDelegate {
     /// The window for signing in shows nothing but Steam.
     func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction) async -> WKNavigationActionPolicy {
-        guard action.targetFrame?.isMainFrame != false, let url = action.request.url, url.scheme != "about" else { return .allow }
+        Self.allows(action) ? .allow : .cancel
+    }
+
+    static func allows(_ action: WKNavigationAction) -> Bool {
+        guard action.targetFrame?.isMainFrame != false, let url = action.request.url, url.scheme != "about" else { return true }
         let host = url.host() ?? ""
         let ours = ["steampowered.com", "steamcommunity.com"].contains { host == $0 || host.hasSuffix("." + $0) }
-        return ours && url.scheme == "https" ? .allow : .cancel
+        return ours && url.scheme == "https"
     }
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) { Task { await look() } }

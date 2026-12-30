@@ -85,6 +85,9 @@ final class AppModel {
     private(set) var signedIn = false
     /// the page of Steam for signing in is shown
     private(set) var signingIn = false
+    /// which page of Steam for changing the profile is open
+    private(set) var profilePart: ProfilePage.Part?
+    @ObservationIgnored private(set) lazy var profilePage = ProfilePage()
     private(set) var signInProblem: String?
     private(set) var pages: [Int: StorePage] = [:]
     /// games like the one of the key; empty when there are none or Steam did not answer
@@ -684,19 +687,19 @@ final class AppModel {
 
     var rows: [PanelRow] {
         let text = query.trimmingCharacters(in: .whitespaces)
-        var rows = Search.games(games, text).prefix(5).map { game in
+        var rows = Search.games(games, text).prefix(text.isEmpty ? 5 : 20).map { game in
             let set = achievements[game.id]
             let count = set.map { $0.total > 0 ? ", \($0.doneCount)/\($0.total)" : "" } ?? ""
             return PanelRow(kind: .game(game), title: game.name, note: "Library" + count)
         }
-        rows += macGames.filter { !text.isEmpty && Search.rank($0.name, text) != nil }.prefix(4).map {
+        rows += macGames.filter { !text.isEmpty && Search.rank($0.name, text) != nil }.map {
             PanelRow(kind: .mac($0), title: $0.name, note: "On this Mac")
         }
         if !text.isEmpty {
             let wished = wishlist.filter { !owns($0.id) && Search.rank($0.name, text) != nil }
-            rows += wished.prefix(3).map { PanelRow(kind: .store($0), title: $0.name, note: "Wishlist, " + Format.price($0.price)) }
+            rows += wished.map { PanelRow(kind: .store($0), title: $0.name, note: "Wishlist, " + Format.price($0.price)) }
             let found = hits.filter { hit in !owns(hit.id) && !wished.contains { $0.id == hit.id } }
-            rows += found.prefix(5).map { PanelRow(kind: .store($0), title: $0.name, note: "Store, " + Format.price($0.price)) }
+            rows += found.map { PanelRow(kind: .store($0), title: $0.name, note: "Store, " + Format.price($0.price)) }
         }
         let commands: [PanelRow] = [
             PanelRow(kind: .screen(.library), title: "Open library", note: "⌘1"),
@@ -710,7 +713,7 @@ final class AppModel {
     func togglePanel() { panelOpen ? closePanel() : openPanel() }
 
     func openPanel() {
-        guard !connecting, !signingIn else { return }
+        guard !connecting, !signingIn, profilePart == nil else { return }
         closeUp = false
         photo = nil
         query = ""
@@ -745,6 +748,13 @@ final class AppModel {
                 let open = screen == .page ? hit : nil
                 hits = found + (open.map { page in found.contains { $0.id == page.id } ? [] : [page] } ?? [])
             }
+            try? await Task.sleep(for: .milliseconds(300)) // the first ones are there, the rest is only for who waits
+            if Task.isCancelled { return }
+            let ids = (try? await store.searchAll(text)) ?? []
+            let new = ids.filter { id in !hits.contains { $0.id == id } }
+            let items = new.isEmpty ? [:] : (try? await CatalogAPI(region: store.region).items(new)) ?? [:]
+            if Task.isCancelled { return }
+            hits += new.compactMap { items[$0]?.hit }
             searching = false
         }
     }
@@ -951,6 +961,10 @@ final class AppModel {
 
     /// Returns false when the key is not for the app, so that it goes on to the text field or the system.
     func handle(_ shortcut: Shortcut) -> Bool {
+        if profilePart != nil {
+            if shortcut == .back { closeProfile(); return true }
+            return false
+        }
         if signingIn {
             if shortcut == .back { cancelSignIn(); return true }
             return false
@@ -1177,6 +1191,34 @@ final class AppModel {
             await syncWishlist()
             if let hit, !wishes(hit.id) { toggleWish(hit) }
         }
+    }
+
+    // MARK: the name and the picture
+
+    func editProfile(_ part: ProfilePage.Part = .info) {
+        guard !sample, let account = api?.steamId, part != profilePart else { return }
+        panelOpen = false
+        profilePart = part
+        Task {
+            let remembered = await session.remembered()
+            if profilePart == part { profilePage.open(part, of: account, remembered: remembered) }
+        }
+    }
+
+    func closeProfile() {
+        profilePart = nil
+        profilePage.close()
+        Task {
+            await loadProfile()
+            try? await Task.sleep(for: .seconds(6)) // Steam may give the old one for a moment
+            await loadProfile()
+        }
+    }
+
+    private func loadProfile() async {
+        guard let api, let new = try? await api.profile(), new.id == self.api?.steamId else { return }
+        profile = new
+        cache?.write(new, "profile")
     }
 
     // MARK: asking Steam

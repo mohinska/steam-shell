@@ -74,6 +74,12 @@ final class CoreTests: XCTestCase {
         XCTAssertNil(hits[1].price)
     }
 
+    func testTheWholeSearchOfTheStore() throws {
+        let ids = try StoreAPI.readAll(data(#"{"success":1,"results_html":"<a data-ds-appid=\"400\"></a><a data-ds-appid=\"620\"></a><a data-ds-appid=\"400\"></a>","total_count":2}"#))
+        XCTAssertEqual(ids, [400, 620])
+        XCTAssertThrowsError(try StoreAPI.readAll(data("<html>")))
+    }
+
     func testLinksOfAGame() throws {
         let links = try CatalogAPI.readLinks(data("""
         {"response":{"store_items":[{"appid":7,"links":[{"link_type":1,"url":"https://www.youtube.com/c"},{"link_type":5,"url":"https://discord.gg/x"},
@@ -444,6 +450,14 @@ final class CoreTests: XCTestCase {
         XCTAssertTrue(bars.allSatisfy { $0.start + $0.thick <= 190 })
         XCTAssertGreaterThan(bars.last?.start ?? 0, 180, "it goes on to the end")
         XCTAssertEqual(Barcode.bars("", length: 190), [])
+    }
+
+    @MainActor
+    func testThePageForChangingTheProfile() {
+        XCTAssertEqual(ProfilePage.address(.avatar, of: "76561190000000002", remembered: false).absoluteString,
+                       "https://steamcommunity.com/profiles/76561190000000002/edit/avatar")
+        XCTAssertEqual(ProfilePage.address(.info, of: "1", remembered: true).absoluteString,
+                       "https://login.steampowered.com/jwt/refresh?redir=https%3A%2F%2Fsteamcommunity%2Ecom%2Fprofiles%2F1%2Fedit%2Finfo")
     }
 
     func testTheKeyIsForItsOwnerOnly() throws {

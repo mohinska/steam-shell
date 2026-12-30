@@ -87,10 +87,14 @@ struct TicketView: View {
 
     private var facts: some View {
         VStack(alignment: .leading, spacing: 0) {
-            small("Player")
-            Text(model.profile?.name ?? "Your account")
-                .font(.system(size: 28, weight: .bold)).lineLimit(1).minimumScaleFactor(0.6)
-                .padding(.top, 2)
+            HStack(alignment: .top, spacing: 12) {
+                VStack(alignment: .leading, spacing: 2) {
+                    small("Player")
+                    Text(model.profile?.name ?? "Your account").font(.system(size: 28, weight: .bold)).lineLimit(1).minimumScaleFactor(0.6)
+                }
+                Spacer(minLength: 0)
+                if !model.sample { SmallButton(title: "Edit", icon: "pencil") { model.editProfile() } }
+            }
             ViewThatFits(in: .horizontal) { // a narrow window has no room for all three
                 numbers(3)
                 numbers(2)
