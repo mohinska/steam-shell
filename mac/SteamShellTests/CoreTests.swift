@@ -74,6 +74,26 @@ final class CoreTests: XCTestCase {
         XCTAssertNil(hits[1].price)
     }
 
+    func testReviews() throws {
+        let found = try ReviewsAPI.read(data(#"""
+        {"response":{"query_summary":{"num_reviews":2,"review_score":8,"review_score_desc":"Very Positive","total_positive":92,"total_negative":8,"total_reviews":100},
+          "reviews":[{"recommendationid":"77","author":{"steamid":"1","playtime_at_review":120,"playtime_forever":900},"review":"[b]Good[/b]\n\n\n\n[spoiler]the end[/spoiler]",
+            "timestamp_created":1700000000,"voted_up":true,"votes_up":5},
+           {"recommendationid":"78","author":{"playtime_forever":60},"review":"  ","voted_up":false}]}}
+        """#))
+        XCTAssertEqual(found.summary, .init(verdict: "Very Positive", positive: 92, total: 100))
+        XCTAssertEqual(found.summary?.share, 92)
+        XCTAssertEqual(found.list.map(\.id), ["77"], "an empty one says nothing")
+        XCTAssertEqual(found.list.first?.text, "Good\n\n(spoiler)")
+        XCTAssertEqual(found.list.first?.played, 120)
+        XCTAssertNil(try ReviewsAPI.read(data(#"{"response":{}}"#)).summary)
+    }
+
+    func testPagesOfStudios() {
+        XCTAssertEqual(Maker.developer.page("House House")?.absoluteString, "https://store.steampowered.com/developer/House%20House")
+        XCTAssertNil(Maker.publisher.page(""))
+    }
+
     func testTheWholeSearchOfTheStore() throws {
         let ids = try StoreAPI.readAll(data(#"{"success":1,"results_html":"<a data-ds-appid=\"400\"></a><a data-ds-appid=\"620\"></a><a data-ds-appid=\"400\"></a>","total_count":2}"#))
         XCTAssertEqual(ids, [400, 620])

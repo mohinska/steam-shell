@@ -16,6 +16,7 @@ struct PageView: View {
                             Text(hit.name).font(.system(size: 32, weight: .bold)).lineLimit(2).minimumScaleFactor(0.7)
                             HStack(spacing: 12) {
                                 if let page { SystemIcons(platforms: page.platforms) }
+                                RatingNote(summary: model.reviews[hit.id]?.summary)
                                 price(page?.price ?? hit.price, free: page?.free ?? false)
                             }
                         }
@@ -31,6 +32,7 @@ struct PageView: View {
                         HStack(alignment: .top, spacing: Look.gap) {
                             VStack(spacing: Look.gap) {
                                 about(page)
+                                ReviewsCard(model: model, gameId: page.id).id(page.id)
                                 if !page.dlc.isEmpty { DLCCard(model: model, page: page).id(page.id) }
                                 if !page.requirements.systems.isEmpty { RequirementsCard(requirements: page.requirements).id(page.id) }
                             }

@@ -60,6 +60,11 @@ enum SampleData {
         page(20, "Night Freight", 41000, "Run a cargo line that only moves after dark.", "Simulation", 38),
     ]
 
+    static let reviews = Reviews(summary: .init(verdict: "Very Positive", positive: 1840, total: 2000), list: [
+        .init(id: "1", text: "Quiet, strange and over too soon. I went back the same evening.", up: true, played: 640, date: .now.addingTimeInterval(-86400 * 9), helped: 128),
+        .init(id: "2", text: "The second half asks for a lot of patience.", up: false, played: 190, date: .now.addingTimeInterval(-86400 * 40), helped: 31),
+    ])
+
     static let wishlist = [hit(pages[0]), hit(pages[1])]
 
     private static func hit(_ page: StorePage) -> StoreHit {

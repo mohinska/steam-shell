@@ -92,6 +92,8 @@ final class AppModel {
     private(set) var pages: [Int: StorePage] = [:]
     /// games like the one of the key; empty when there are none or Steam did not answer
     private(set) var similar: [Int: [StoreHit]] = [:]
+    /// asked when a page is opened, kept until the app is closed
+    private(set) var reviews: [Int: Reviews] = [:]
     private(set) var storeProblem: String?
     /// which photo of the page is shown over the whole window
     private(set) var photo: Int?
@@ -571,6 +573,14 @@ final class AppModel {
         let items = new.isEmpty ? [:] : (try? await CatalogAPI(region: region).items(new)) ?? [:]
         guard !Task.isCancelled, region == self.region else { return }
         similar[id] = Array(new.compactMap { items[$0]?.hit }.prefix(8))
+    }
+
+    func findReviews(of id: Int) async {
+        guard reviews[id] == nil else { return }
+        if sample { reviews[id] = SampleData.reviews; return }
+        try? await Task.sleep(for: .milliseconds(300)) // not for every game passed on the way
+        if Task.isCancelled { return }
+        if let found = try? await ReviewsAPI().reviews(of: id) { reviews[id] = found }
     }
 
     func headers(of hit: StoreHit) -> [URL] {

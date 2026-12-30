@@ -9,9 +9,9 @@ struct DetailsCard: View {
         VStack(alignment: .leading, spacing: 12) {
             Text("About the game").font(.system(size: 16, weight: .bold))
             fact("Genre", page.genres)
-            fact("Developer", page.developers)
+            makers("Developer", page.developers, .developer)
             // small studios publish their own games, once is enough
-            if page.publishers != page.developers { fact("Publisher", page.publishers) }
+            if page.publishers != page.developers { makers("Publisher", page.publishers, .publisher) }
             fact("Released", [page.released])
             fact("Ways to play", page.modes)
             fact("Controller", [page.controller])
@@ -34,6 +34,29 @@ struct DetailsCard: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(name).font(.system(size: 12)).foregroundStyle(.secondary)
                 Text(text).fontWeight(.semibold).fixedSize(horizontal: false, vertical: true).textSelection(.enabled)
+            }
+        }
+    }
+
+    /// Each studio leads to its page in the store.
+    @ViewBuilder private func makers(_ name: String, _ studios: [String], _ kind: Maker) -> some View {
+        let studios = studios.filter { !$0.isEmpty }
+        if !studios.isEmpty {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(name).font(.system(size: 12)).foregroundStyle(.secondary)
+                ForEach(studios, id: \.self) { studio in
+                    if let url = kind.page(studio) {
+                        Link(destination: url) {
+                            HStack(alignment: .firstTextBaseline, spacing: 5) {
+                                Text(studio).fontWeight(.semibold).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
+                                Image(systemName: "arrow.up.right").font(.system(size: 10, weight: .semibold)).foregroundStyle(.secondary)
+                            }
+                            .contentShape(.rect)
+                        }
+                        .foregroundStyle(.primary)
+                        .help("Open the page of \(studio) in the store")
+                    }
+                }
             }
         }
     }

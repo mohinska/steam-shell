@@ -147,6 +147,7 @@ struct GameView: View {
                             Text(game.name).font(.system(size: 32, weight: .bold)).lineLimit(2).minimumScaleFactor(0.7)
                             HStack(spacing: 12) {
                                 if let platforms = model.pages[game.id]?.platforms { SystemIcons(platforms: platforms) }
+                                RatingNote(summary: model.reviews[game.id]?.summary)
                                 Text(Format.played(game.lastPlayed)).foregroundStyle(.secondary)
                             }
                         }
@@ -163,6 +164,7 @@ struct GameView: View {
                             if let needs = model.pages[game.id]?.requirements, !needs.systems.isEmpty {
                                 RequirementsCard(requirements: needs).id(game.id)
                             }
+                            ReviewsCard(model: model, gameId: game.id).id(game.id)
                         }
                         .frame(maxWidth: 640)
                         if let page = model.pages[game.id] { DetailsCard(page: page, gameId: game.id).id(game.id).frame(width: 250) }
