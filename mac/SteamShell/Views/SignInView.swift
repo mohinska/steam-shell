@@ -12,7 +12,7 @@ struct SignInView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("store.steampowered.com").fontWeight(.semibold)
                     Text(model.signInProblem ?? "Steam's own page. Tick “Remember me”, or it asks again tomorrow.")
-                        .font(.system(size: 12))
+                        .font(.small)
                         .foregroundStyle(model.signInProblem == nil ? AnyShapeStyle(.secondary) : AnyShapeStyle(Look.last))
                 }
                 Spacer()
@@ -22,7 +22,7 @@ struct SignInView: View {
             Divider()
             Page(web: model.session.web)
         }
-        .frame(width: 900, height: 680)
+        .frame(width: 980, height: 700)
     }
 
     private struct Page: NSViewRepresentable {

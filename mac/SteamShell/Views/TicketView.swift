@@ -134,7 +134,7 @@ struct TicketView: View {
             ForEach(all.prefix(count), id: \.1) { value, label in
                 VStack(alignment: .leading, spacing: 7) {
                     DotNumber(text: "\(value)", dot: 4.5, label: label)
-                    Text(label).font(.system(size: 12)).foregroundStyle(.secondary).accessibilityHidden(true)
+                    Text(label).font(.small).foregroundStyle(.secondary).accessibilityHidden(true)
                 }
             }
         }

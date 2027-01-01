@@ -13,7 +13,7 @@ struct PageView: View {
                     HeroPicture(model: model, id: hit.id, other: page?.header)
                     HStack(spacing: 24) {
                         VStack(alignment: .leading, spacing: 4) {
-                            Text(hit.name).font(.system(size: 32, weight: .bold)).lineLimit(2).minimumScaleFactor(0.7)
+                            Text(hit.name).font(.pageTitle).lineLimit(2).minimumScaleFactor(0.7)
                             HStack(spacing: 12) {
                                 RatingNote(summary: model.reviews[hit.id]?.summary)
                                 price(page?.price ?? hit.price, free: page?.free ?? false)
@@ -24,16 +24,15 @@ struct PageView: View {
                         if !model.owns(hit.id) {
                             VStack(spacing: 8) {
                                 SmallButton(title: model.wishes(hit.id) ? "In wishlist" : "Add to wishlist", keys: "W",
-                                            icon: model.wishes(hit.id) ? "heart.fill" : "heart", width: 158) { model.toggleWish(hit) }
+                                            icon: model.wishes(hit.id) ? "heart.fill" : "heart", width: Look.wide) { model.toggleWish(hit) }
                                 if let page, let demo = page.demo {
                                     SmallButton(title: model.hasDemo(demo) ? "Play the demo" : "Try the demo",
-                                                icon: model.hasDemo(demo) ? "play.fill" : "arrow.down.circle", width: 158) { model.openDemo(of: page) }
+                                                icon: model.hasDemo(demo) ? "play.fill" : "arrow.down.circle", width: Look.wide) { model.openDemo(of: page) }
                                 }
                             }
                         }
                         MainButton(title: model.actionTitle, keys: "⌘↩", used: model.used) { model.mainAction() }
                     }
-                    .padding(.horizontal, 4)
                     if let page {
                         HStack(alignment: .top, spacing: Look.gap) {
                             VStack(spacing: Look.gap) {
@@ -42,19 +41,19 @@ struct PageView: View {
                                 if !page.dlc.isEmpty { DLCCard(model: model, page: page).id(page.id) }
                                 if !page.requirements.systems.isEmpty { RequirementsCard(requirements: page.requirements).id(page.id) }
                             }
-                            DetailsCard(model: model, page: page, gameId: page.id).id(page.id).frame(width: 250)
+                            .frame(maxWidth: Look.main)
+                            DetailsCard(model: model, page: page, gameId: page.id).id(page.id).frame(width: Look.side)
                         }
-                        SimilarCard(model: model, gameId: page.id).id(page.id)
+                        SimilarCard(model: model, gameId: page.id).id(page.id).frame(maxWidth: Look.main + Look.gap + Look.side)
                     } else {
                         if let problem = model.storeProblem {
                             Text(problem).foregroundStyle(.secondary).card()
                         } else {
-                            ScenePlayer(scene: .dive).frame(maxWidth: 640).frame(height: 200)
+                            ScenePlayer(scene: .dive).frame(maxWidth: Look.main).frame(height: 200)
                         }
                     }
                 }
-                .padding(.horizontal, 24)
-                .padding(.bottom, 24)
+                .page()
             }
             .navigationTitle(hit.name)
         }
@@ -71,8 +70,8 @@ struct PageView: View {
     }
 
     private func about(_ page: StorePage) -> some View {
-        VStack(alignment: .leading, spacing: 20) {
-            Text(page.about).font(.system(size: 16)).lineSpacing(4).textSelection(.enabled)
+        VStack(alignment: .leading, spacing: Look.gap) {
+            Text(page.about).font(.reading).lineSpacing(4).textSelection(.enabled)
             if !page.photos.isEmpty { PhotoStrip(model: model, photos: page.photos) }
         }
         .card()
@@ -86,7 +85,7 @@ struct PhotoStrip: View {
 
     var body: some View {
         ScrollView(.horizontal) {
-            LazyHStack(spacing: 12) {
+            LazyHStack(spacing: Look.gap) {
                 ForEach(Array(photos.enumerated()), id: \.element) { index, photo in
                     Button { model.open(photo: index) } label: {
                         AsyncImage(url: photo.small) { $0.resizable().aspectRatio(contentMode: .fill) } placeholder: { Look.card }
@@ -111,7 +110,6 @@ struct PhotoView: View {
     var body: some View {
         let photos = model.photos
         ZStack(alignment: .bottom) {
-            Color.black.opacity(0.92).ignoresSafeArea().onTapGesture { model.closePhoto() }.accessibilityHidden(true)
             if photos.indices.contains(index) {
                 AsyncImage(url: photos[index].full) { image in
                     image.resizable().aspectRatio(contentMode: .fit)

@@ -106,9 +106,13 @@ final class AppModel {
     private(set) var followed: [Followed] = []
     /// all its games are on the way
     private(set) var studioLoading: Studio.Key?
-    private enum Place { case game(Int), page(Int), discover, studio(Studio.Key) }
+    private enum Place { case game(Int), page(Int, among: [Int]), discover, studio(Studio.Key) }
     /// the way to the page that is open, when it was reached from another one
     private var cameFrom: [Place] = []
+    /// the games that lay beside the open one where it was opened; only through these do the arrows lead
+    private var among: [Int] = []
+    /// games opened from the page of another one, and those beside them
+    private var visited: [StoreHit] = []
 
     /// ⌘B hides it
     var sidebarShown = true
@@ -137,7 +141,7 @@ final class AppModel {
     /// the wishlist, then what was found, each game once
     private var storeCards: [StoreHit] {
         var seen: Set<Int> = []
-        return (wishlist + hits + discovered.map(\.hit) + studioGames).filter { seen.insert($0.id).inserted }
+        return (wishlist + hits + visited + discovered.map(\.hit) + studioGames).filter { seen.insert($0.id).inserted }
     }
 
     private var studioGames: [StoreHit] { studioKey.flatMap { studios[$0]?.games } ?? [] }
@@ -300,6 +304,7 @@ final class AppModel {
         followed = [Followed(id: 1, name: "Sample Studio", picture: nil)]
         achievements = SampleData.achievements()
         hits = []
+        visited = []
         wishlist = SampleData.wishlist
         pages = Dictionary(uniqueKeysWithValues: SampleData.pages.map { ($0.id, $0) })
         hitId = wishlist.first?.id
@@ -570,7 +575,7 @@ final class AppModel {
     }
 
     func open(discovered id: Int) {
-        open(hit: id)
+        open(hit: id, among: shownDiscoveries.map(\.id))
         cameFrom = [.discover]
     }
 
@@ -702,6 +707,7 @@ final class AppModel {
         guard !sample else { return }
         pages = pages.filter { owns($0.key) }
         hits = []
+        visited = []
         similar = [:]
         studios = [:]
         Task { await syncWishlist() }
@@ -786,11 +792,12 @@ final class AppModel {
     }
 
     func choose(_ row: PanelRow) {
+        let found = rows.compactMap { row -> Int? in if case .store(let hit) = row.kind { hit.id } else { nil } }
         panelOpen = false
         switch row.kind {
         case .game(let game): open(game: game.id)
         case .mac(let game): open(mac: game.id)
-        case .store(let hit): open(hit: hit.id)
+        case .store(let hit): open(hit: hit.id, among: found)
         case .screen(let screen): go(screen)
         case .refresh: Task { await refresh() }
         }
@@ -806,8 +813,10 @@ final class AppModel {
         showGame()
     }
 
-    func open(hit id: Int) {
+    /// Without other games beside it, the page is one of the wishlist, or stands alone.
+    func open(hit id: Int, among others: [Int]? = nil) {
         hitId = id
+        among = others ?? (wishes(id) ? wishlist.map(\.id) : [id])
         group = wishes(id) ? .wishes : .games
         cameFrom = []
         photo = nil
@@ -816,10 +825,10 @@ final class AppModel {
     }
 
     /// Opens an addition or a similar game from the page of a game; Esc leads back to that page.
-    func open(from hit: StoreHit) {
+    func open(from hit: StoreHit, among others: [StoreHit]) {
         let from = here, before = cameFrom
-        if !hits.contains(where: { $0.id == hit.id }) { hits.append(hit) }
-        open(hit: hit.id)
+        visited += ([hit] + others).filter { new in !visited.contains { $0.id == new.id } }
+        open(hit: hit.id, among: others.map(\.id))
         cameFrom = from.map { before + [$0] } ?? []
     }
 
@@ -829,7 +838,7 @@ final class AppModel {
         case .game: gameId.map { .game($0) }
         case .studio: studioKey.map { .studio($0) }
         case .discover: Place.discover
-        default: hitId.map { .page($0) }
+        default: hitId.map { .page($0, among: among) }
         }
     }
 
@@ -895,7 +904,7 @@ final class AppModel {
     var backTitle: String {
         switch cameFrom.last {
         case .game(let id): games.first { $0.id == id }?.name ?? "Library"
-        case .page(let id): storeCards.first { $0.id == id }?.name ?? "Library"
+        case .page(let id, _): storeCards.first { $0.id == id }?.name ?? "Library"
         case .discover: "Discover"
         case .studio(let key): key.name
         case nil: "Library"
@@ -908,7 +917,7 @@ final class AppModel {
         photo = nil
         switch place {
         case .game(let id): open(game: id)
-        case .page(let id): open(hit: id)
+        case .page(let id, let others): open(hit: id, among: others)
         case .discover: return go(.discover)
         case .studio(let key): show(studio: key)
         }
@@ -993,12 +1002,9 @@ final class AppModel {
             if let id = next(shownDiscoveries.map(\.id), from: hitId, across: columns[.discover] ?? 1) { hitId = id; showHit() }
         } else if screen == .studio {
             if let id = next(studioGames.map(\.id), from: hitId, across: columns[.studio] ?? 1) { hitId = id; showHit() }
-        } else if screen == .page, case .studio = cameFrom.last {
-            if let id = next(studioGames.map(\.id), from: hitId) { hitId = id; showHit() }
-        } else if screen == .page, case .discover = cameFrom.last {
-            if let id = next(shownDiscoveries.map(\.id), from: hitId) { hitId = id; showHit() }
         } else if screen == .page {
-            if let id = next(storeCards.map(\.id), from: hitId) { hitId = id; showHit() }
+            let known = Set(storeCards.map(\.id))
+            if let id = next(among.filter(known.contains), from: hitId) { hitId = id; showHit() }
         } else if screen == .mac {
             if let id = next(macGames.map(\.id), from: macId) { macId = id; loadMacPage() }
         } else if screen != .account {
@@ -1099,7 +1105,7 @@ final class AppModel {
             case .achievements: if let achievementId { open(achievement: achievementId) }
             case .page, .mac: if photo == nil { open(photo: 0) }
             case .discover: if let hitId, shownDiscoveries.contains(where: { $0.id == hitId }) { open(discovered: hitId) }
-            case .studio: if let hit, studioGames.contains(where: { $0.id == hit.id }) { open(from: hit) }
+            case .studio: if let hit, studioGames.contains(where: { $0.id == hit.id }) { open(from: hit, among: studioGames) }
             case .account: return false
             }
         case .achievements:

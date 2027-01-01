@@ -11,7 +11,7 @@ struct ReviewsCard: View {
         let reviews = model.reviews[gameId]
         VStack(spacing: 0) { // stays when there is nothing to show, so that the question is asked
             if let reviews, let summary = reviews.summary {
-                VStack(alignment: .leading, spacing: 14) {
+                VStack(alignment: .leading, spacing: Look.gap) {
                     HStack(spacing: 10) {
                         FoldTitle(title: "Reviews", count: Self.count(summary.total), folded: $folded)
                         if !folded, reviews.list.count > 3 { SmallButton(title: all ? "Show less" : "Show more") { all.toggle() } }
@@ -26,7 +26,7 @@ struct ReviewsCard: View {
                             }
                         }
                     }
-                    if !folded, let url = URL(string: "https://steamcommunity.com/app/\(gameId)/reviews/") { Link("All reviews on Steam", destination: url) }
+                    if !folded, let url = URL(string: "https://steamcommunity.com/app/\(gameId)/reviews/") { LinkButton(title: "All reviews on Steam", url: url) }
                 }
                 .card()
                 .springy(all)
@@ -67,7 +67,7 @@ private struct ReviewLine: View {
                 Image(systemName: review.up ? "hand.thumbsup.fill" : "hand.thumbsdown.fill").accessibilityHidden(true)
                 Text(review.up ? "Recommended" : "Not recommended").fontWeight(.semibold)
                 Spacer(minLength: 8)
-                Text("\(review.played / 60) h played, " + Format.day(review.date)).font(.system(size: 12)).foregroundStyle(.secondary).monospacedDigit()
+                Text("\(review.played / 60) h played, " + Format.day(review.date)).font(.small).foregroundStyle(.secondary).monospacedDigit()
             }
             Text(review.text)
                 .lineSpacing(3)
@@ -76,14 +76,14 @@ private struct ReviewLine: View {
                 .textSelection(.enabled)
             HStack(spacing: 12) {
                 if long {
-                    Button(open ? "Show less" : "Read more") { open.toggle() }.buttonStyle(.plain).fontWeight(.semibold)
+                    Button(open ? "Show less" : "Read more") { open.toggle() }.buttonStyle(PressStyle()).fontWeight(.semibold)
                 }
                 if review.helped > 0 { Text("\(ReviewsCard.count(review.helped)) found it helpful").foregroundStyle(.secondary) }
             }
-            .font(.system(size: 12))
+            .font(.small)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.vertical, 14)
+        .padding(.vertical, Look.gap)
         .springy(open)
     }
 }

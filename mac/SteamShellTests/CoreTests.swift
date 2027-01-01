@@ -502,6 +502,38 @@ final class CoreTests: XCTestCase {
     }
 
     @MainActor
+    func testArrowsKeepToTheListAGameWasOpenedFrom() async {
+        let model = AppModel()
+        model.startSample()
+        model.onlyMac = false
+        XCTAssertTrue(model.handle(.discover)) // now the games of Discover are known too
+        XCTAssertTrue(model.handle(.library))
+        let wishes = model.wishlist.map(\.id), found = model.shownDiscoveries.map(\.id)
+        func walk() -> [Int] {
+            var ids = [model.hit!.id]
+            for _ in 0..<6 {
+                XCTAssertTrue(model.handle(.right))
+                if ids.last != model.hit!.id { ids.append(model.hit!.id) }
+            }
+            return ids
+        }
+        model.open(hit: wishes[0])
+        XCTAssertEqual(walk(), wishes, "only the wishlist")
+        XCTAssertTrue(model.handle(.back))
+        XCTAssertEqual(model.screen, .library)
+        XCTAssertTrue(model.handle(.discover))
+        model.open(discovered: found[0])
+        XCTAssertEqual(walk(), found, "only Discover")
+
+        model.open(hit: wishes[0])
+        let similar = model.shownDiscoveries.map(\.hit)
+        model.open(from: similar[0], among: similar)
+        XCTAssertEqual(walk(), similar.map(\.id))
+        XCTAssertTrue(model.handle(.back))
+        XCTAssertEqual(walk(), wishes, "the way back leads to the old list")
+    }
+
+    @MainActor
     func testSimilarGamesOnThePageOfAGame() async {
         let model = AppModel()
         model.startSample()
@@ -510,12 +542,12 @@ final class CoreTests: XCTestCase {
         let own = model.game!
         await model.findSimilar(to: own.id)
         let first = model.similar[own.id]![0]
-        model.open(from: first)
+        model.open(from: first, among: [first])
         XCTAssertEqual(model.screen, .page)
         XCTAssertEqual(model.hit?.id, first.id)
         await model.findSimilar(to: first.id)
         XCTAssertFalse(model.similar[first.id]!.contains { $0.id == first.id })
-        model.open(from: model.similar[first.id]![0])
+        model.open(from: model.similar[first.id]![0], among: model.similar[first.id]!)
         XCTAssertEqual(model.backTitle, first.name)
         XCTAssertTrue(model.handle(.back))
         XCTAssertEqual(model.hit?.id, first.id)
@@ -620,7 +652,7 @@ final class CoreTests: XCTestCase {
         model.startSample()
         model.open(game: 9)
         let addition = try XCTUnwrap(model.pages[9]?.dlc.first)
-        model.open(from: addition)
+        model.open(from: addition, among: [addition])
         XCTAssertEqual(model.screen, .page)
         XCTAssertEqual(model.hit, addition)
         XCTAssertEqual(model.backTitle, "Depth 400")

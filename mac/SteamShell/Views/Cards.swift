@@ -47,9 +47,9 @@ struct Card<Note: View>: View {
                     .scaleEffect(hovered && !calm ? 1.015 : 1)
                 VStack(alignment: .leading, spacing: 3) {
                     Text(title).font(.system(size: 14, weight: .semibold)).lineLimit(1)
-                    note().font(.system(size: 12)).foregroundStyle(.secondary).lineLimit(1)
+                    note().font(.small).foregroundStyle(.secondary).lineLimit(1)
                 }
-                .padding(.horizontal, 6)
+                .padding(.horizontal, Look.ring)
             }
         }
         .buttonStyle(PressStyle())

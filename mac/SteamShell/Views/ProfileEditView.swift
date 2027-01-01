@@ -12,7 +12,7 @@ struct ProfileEditView: View {
                     SmallButton(title: part.rawValue, on: part == model.profilePart) { model.editProfile(part) }
                 }
                 Spacer()
-                Text("Press Save on the page").font(.system(size: 12)).foregroundStyle(.secondary).padding(.trailing, 6)
+                Text("Press Save on the page").font(.small).foregroundStyle(.secondary).padding(.trailing, 6)
                 SmallButton(title: "Done", keys: "Esc") { model.closeProfile() }
             }
             .padding(14)

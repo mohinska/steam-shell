@@ -22,20 +22,15 @@ struct RootView: View {
             }
         }
         .overlay(alignment: .bottomTrailing) { UpdateBanner() }
-        .overlay { // apart from the panel, so it covers the whole window at once and only fades
-            if model.panelOpen {
-                Color.black.opacity(0.3).ignoresSafeArea()
-                    .onTapGesture { model.closePanel() }
-                    .accessibilityHidden(true)
-                    .transition(.opacity.animation(calm ? nil : .easeOut(duration: 0.15)))
-            }
-        }
+        .overlay { if model.panelOpen { Dim { model.closePanel() } } }
         .overlay {
             if model.panelOpen { PanelView(model: model).transition(.opacity.combined(with: .scale(scale: calm ? 1 : 0.95, anchor: .top))) }
         }
+        .overlay { if model.closeUp, model.achievement != nil { Dim { model.closeAchievement() } } }
         .overlay {
             if model.closeUp, let item = model.achievement { CloseUpView(model: model, item: item).transition(.opacity.combined(with: .scale(scale: calm ? 1 : 0.94))) }
         }
+        .overlay { if model.photo != nil { Dim(strength: 0.92) { model.closePhoto() } } }
         .overlay {
             if let photo = model.photo { PhotoView(model: model, index: photo).transition(.opacity.combined(with: .scale(scale: calm ? 1 : 0.96))) }
         }
@@ -101,7 +96,7 @@ struct Sidebar: View {
             if model.busy { ScenePlayer(scene: .run).frame(height: 62).transition(.opacity.combined(with: .move(edge: .bottom))) }
 
             Text(model.status)
-                .font(.system(size: 12))
+                .font(.small)
                 .foregroundStyle(.secondary)
                 .lineLimit(3)
                 .contentTransition(.opacity)

@@ -33,7 +33,7 @@ struct PanelView: View {
                     hint("⌥↩", inStore ? "wishlist" : "achievements")
                     Spacer()
                 }
-                .font(.system(size: 12))
+                .font(.small)
                 .foregroundStyle(.secondary)
                 .padding(.horizontal, 20)
                 .frame(height: 40)
@@ -41,9 +41,7 @@ struct PanelView: View {
             }
         }
         .animation(calm ? nil : .quick, value: KeyHints.shared.shown)
-        .background(.regularMaterial, in: .rect(cornerRadius: 14))
-        .overlay { RoundedRectangle(cornerRadius: 14).strokeBorder(.separator) }
-        .shadow(color: .black.opacity(0.3), radius: 30, y: 16)
+        .floating()
         .frame(maxWidth: 680)
         .padding(.horizontal, 20)
         .padding(.top, 96)
@@ -117,7 +115,7 @@ struct PanelView: View {
             .foregroundStyle(chosen ? AnyShapeStyle(.white) : AnyShapeStyle(.primary))
             .padding(.horizontal, 10)
             .frame(height: 46)
-            .background(chosen ? AnyShapeStyle(Color.accentColor) : AnyShapeStyle(.clear), in: .rect(cornerRadius: 9))
+            .background(chosen ? AnyShapeStyle(Color.accentColor) : AnyShapeStyle(.clear), in: .rect(cornerRadius: Look.small))
         }
         .buttonStyle(PressStyle())
         .onHover { over in

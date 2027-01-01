@@ -26,9 +26,7 @@ struct UpdateBanner: View {
                 .padding(.leading, 16)
                 .padding(.trailing, 10)
                 .frame(height: 50)
-                .background(.regularMaterial, in: .rect(cornerRadius: Look.corner))
-                .overlay { RoundedRectangle(cornerRadius: Look.corner).strokeBorder(.separator) }
-                .shadow(color: .black.opacity(0.2), radius: 14, y: 6)
+                .floating()
                 .padding(20)
                 .transition(.opacity.combined(with: .move(edge: .bottom)))
             }

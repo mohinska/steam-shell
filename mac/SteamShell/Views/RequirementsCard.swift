@@ -9,16 +9,13 @@ struct RequirementsCard: View {
 
     var body: some View {
         if let system = requirements.systems.first(where: { $0.name == chosen }) ?? requirements.systems.first {
-            VStack(alignment: .leading, spacing: 16) {
-                HStack(spacing: 6) {
+            VStack(alignment: .leading, spacing: Look.gap) {
+                HStack(spacing: 8) {
                     FoldTitle(title: "System requirements", folded: $folded)
                     if !folded { ForEach(requirements.systems, id: \.name) { item in
                         let on = item.name == system.name
                         Button { chosen = item.name } label: {
-                            SystemIcon(name: item.name)
-                                .foregroundStyle(on ? AnyShapeStyle(.white) : AnyShapeStyle(.primary))
-                                .frame(width: 40, height: 30)
-                                .background(on ? AnyShapeStyle(Color.accentColor) : AnyShapeStyle(.quaternary), in: .rect(cornerRadius: Look.small))
+                            SystemIcon(name: item.name).plate(on: on)
                         }
                         .buttonStyle(PressStyle())
                         .help(item.name)
@@ -45,7 +42,7 @@ struct RequirementsCard: View {
             Text(title).fontWeight(.semibold)
             ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
                 VStack(alignment: .leading, spacing: 2) {
-                    if !line.name.isEmpty { Text(line.name).font(.system(size: 12)).foregroundStyle(.secondary) }
+                    if !line.name.isEmpty { Text(line.name).font(.small).foregroundStyle(.secondary) }
                     Text(line.value).fixedSize(horizontal: false, vertical: true).textSelection(.enabled)
                 }
             }

@@ -10,17 +10,17 @@ struct DiscoverView: View {
         } else {
             ScrollViewReader { scroll in
                 ScrollView {
-                    VStack(alignment: .leading, spacing: 14) {
-                        if !model.followed.isEmpty { FollowedRow(model: model) }
+                    VStack(alignment: .leading, spacing: Look.gap) {
+                        if !model.followed.isEmpty { FollowedRow(model: model).padding(.horizontal, Look.ring) }
                         if model.shownDiscoveries.isEmpty {
-                            Text("None of these run on a Mac.").foregroundStyle(.secondary).card()
+                            Text("None of these run on a Mac.").foregroundStyle(.secondary).card().padding(.horizontal, Look.ring)
                         } else {
                             cards
                         }
                     }
-                    .padding(.horizontal, 20)
+                    .padding(.horizontal, Look.edge - Look.ring)
                     .padding(.top, 6)
-                    .padding(.bottom, 24)
+                    .padding(.bottom, Look.edge)
                     .springy(model.onlyMac)
                     .springy(model.discovered.first?.id)
                 }
@@ -33,9 +33,9 @@ struct DiscoverView: View {
 
     /// Stays at the top while the games scroll under it.
     private var header: some View {
-        HStack(spacing: 10) {
+        HStack(spacing: 8) {
             VStack(alignment: .leading, spacing: 2) {
-                Text("Discover").font(.system(size: 18, weight: .bold))
+                Text("Discover").font(.groupTitle)
                 Text("Like the games you saved").foregroundStyle(.secondary)
             }
             Spacer()
@@ -44,7 +44,7 @@ struct DiscoverView: View {
             SmallButton(title: "Runs on Mac", icon: "apple.logo", on: model.onlyMac) { model.onlyMac.toggle() }
         }
         .frame(minHeight: 44)
-        .padding(.horizontal, 26)
+        .padding(.horizontal, Look.edge)
         .padding(.bottom, 8)
         .background(.bar)
         .springy(model.onlyMac)
@@ -70,16 +70,16 @@ struct DiscoverView: View {
         if model.discovering {
             VStack(spacing: 16) {
                 ScenePlayer(scene: .beam).frame(width: 520, height: 163)
-                Text("Looking for games you may like").font(.system(size: 20, weight: .bold))
+                Text("Looking for games you may like").font(.groupTitle)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {
             VStack(spacing: 16) {
                 ScenePlayer(scene: .moth).frame(width: 520, height: 163)
-                Text(model.discoverProblem ?? "Nothing to go by yet").font(.system(size: 20, weight: .bold))
+                Text(model.discoverProblem ?? "Nothing to go by yet").font(.groupTitle)
                 Text("Save a few games with W, and similar ones will show up here.").foregroundStyle(.secondary)
                 SmallButton(title: "Try again") { model.discover(again: true) }
-                if !model.followed.isEmpty { FollowedRow(model: model).frame(maxWidth: 640).padding(.top, 12) }
+                if !model.followed.isEmpty { FollowedRow(model: model).frame(maxWidth: Look.main).padding(.top, 12) }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
@@ -91,14 +91,13 @@ struct FollowedRow: View {
     let model: AppModel
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 8) {
-                Text("Studios you follow").font(.system(size: 16, weight: .bold))
+                Text("Studios you follow").font(.groupTitle)
                 Text("\(model.followed.count)").foregroundStyle(.secondary).monospacedDigit()
             }
-            .padding(.horizontal, 6)
             ScrollView(.horizontal) {
-                LazyHStack(spacing: 10) {
+                LazyHStack(spacing: Look.gap) {
                     ForEach(model.followed) { studio in
                         Button { model.open(studio: .init(kind: .followed, name: studio.name)) } label: {
                             HStack(spacing: 10) {

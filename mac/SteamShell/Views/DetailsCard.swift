@@ -7,8 +7,8 @@ struct DetailsCard: View {
     let gameId: Int
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("About the game").font(.system(size: 16, weight: .bold))
+        VStack(alignment: .leading, spacing: Look.gap) {
+            Text("About the game").font(.cardTitle)
             fact("Genre", page.genres)
             makers("Developer", page.developers, .developer)
             // small studios publish their own games, once is enough
@@ -19,10 +19,10 @@ struct DetailsCard: View {
             if !page.languages.isEmpty { LanguageList(languages: page.languages) }
             Divider()
             VStack(alignment: .leading, spacing: 2) {
-                ForEach(page.links, id: \.self) { link($0.name, $0.url) }
+                ForEach(page.links, id: \.self) { LinkLine(title: $0.name, url: $0.url) }
                 if let news = URL(string: "https://store.steampowered.com/news/app/\(gameId)") {
-                    link("Update history", news.appending(queryItems: [URLQueryItem(name: "updates", value: "true")]))
-                    link("News", news)
+                    LinkLine(title: "Update history", url: news.appending(queryItems: [URLQueryItem(name: "updates", value: "true")]))
+                    LinkLine(title: "News", url: news)
                 }
             }
         }
@@ -32,10 +32,7 @@ struct DetailsCard: View {
     @ViewBuilder private func fact(_ name: String, _ values: [String]) -> some View {
         let text = values.filter { !$0.isEmpty }.joined(separator: ", ")
         if !text.isEmpty {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(name).font(.system(size: 12)).foregroundStyle(.secondary)
-                Text(text).fontWeight(.semibold).fixedSize(horizontal: false, vertical: true).textSelection(.enabled)
-            }
+            Fact(name: name, text: text)
         }
     }
 
@@ -43,8 +40,7 @@ struct DetailsCard: View {
     @ViewBuilder private func makers(_ name: String, _ studios: [String], _ kind: Maker) -> some View {
         let studios = studios.filter { !$0.isEmpty }
         if !studios.isEmpty {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(name).font(.system(size: 12)).foregroundStyle(.secondary)
+            Fact(name: name) {
                 ForEach(studios, id: \.self) { studio in
                     Button { model.open(studio: .init(kind: kind, name: studio)) } label: {
                         HStack(alignment: .firstTextBaseline, spacing: 5) {
@@ -59,20 +55,6 @@ struct DetailsCard: View {
             }
         }
     }
-
-    private func link(_ name: String, _ url: URL) -> some View {
-        Link(destination: url) {
-            HStack(spacing: 6) {
-                Text(name).lineLimit(1)
-                Spacer(minLength: 4)
-                Image(systemName: "arrow.up.right").font(.system(size: 11, weight: .semibold)).foregroundStyle(.secondary)
-            }
-            .frame(height: 28)
-            .contentShape(.rect)
-        }
-        .foregroundStyle(.primary)
-        .help(url.host() ?? "")
-    }
 }
 
 /// Additions to the game; each opens its own page.
@@ -86,13 +68,13 @@ struct DLCCard: View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 10) {
                 FoldTitle(title: "DLC", count: "\(max(page.dlcIds.count, page.dlc.count))", folded: $folded)
-                if !folded, page.dlc.count > 5 { SmallButton(title: all ? "Show less" : "Show all") { all.toggle() } }
+                if !folded, page.dlc.count > 5 { SmallButton(title: all ? "Show less" : "Show more") { all.toggle() } }
             }
             .frame(minHeight: 30)
-            .padding(.bottom, folded ? 0 : 8)
+            .padding(.bottom, folded ? 0 : Look.gap)
             ForEach(folded ? [] : all ? page.dlc : Array(page.dlc.prefix(5))) { item in
                 Divider()
-                Button { model.open(from: item) } label: {
+                Button { model.open(from: item, among: page.dlc) } label: {
                     HStack(spacing: 14) {
                         Text(item.name).fontWeight(.semibold).lineLimit(1)
                         Spacer(minLength: 8)

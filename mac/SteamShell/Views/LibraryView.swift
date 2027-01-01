@@ -9,7 +9,7 @@ struct LibraryView: View {
             if model.busy {
                 VStack(spacing: 16) {
                     ScenePlayer(scene: .run).frame(width: 520, height: 163)
-                    Text("Loading your library").font(.system(size: 20, weight: .bold))
+                    Text("Loading your library").font(.groupTitle)
                     Text("This takes a moment the first time.").foregroundStyle(.secondary)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -45,8 +45,8 @@ struct LibraryView: View {
                     title("Wishlist", model.wishlist.count, .wishes).padding(.top, 20)
                     if !model.folded.contains(.wishes) { if model.wishlist.isEmpty { empty } else { wishes } }
                     }
-                    .padding(.horizontal, 20)
-                    .padding(.bottom, 24)
+                    .padding(.horizontal, Look.edge - Look.ring)
+                    .padding(.bottom, Look.edge)
                     .springy(model.wishlist)
                     .springy(model.macGames)
                     .springy(model.folded)
@@ -67,7 +67,7 @@ struct LibraryView: View {
                 HStack(spacing: 8) {
                     Image(systemName: "chevron.down").font(.system(size: 12, weight: .bold)).foregroundStyle(.secondary)
                         .rotationEffect(.degrees(folded ? -90 : 0))
-                    Text(text).font(.system(size: 18, weight: .bold))
+                    Text(text).font(.groupTitle)
                     Text("\(count)").foregroundStyle(.secondary).monospacedDigit()
                 }
                 .frame(height: 30)
@@ -77,12 +77,12 @@ struct LibraryView: View {
             Spacer()
             if group == .mac, !model.sample { SmallButton(title: "Add", icon: "plus") { model.addMacGames() } }
         }
-        .padding(.horizontal, 6)
+        .padding(.horizontal, Look.ring)
     }
 
     @ViewBuilder private var macGames: some View {
         if model.macGames.isEmpty {
-            Text("No games found among your apps. Some do not say that they are games: add them by hand.").foregroundStyle(.secondary).card()
+            Text("No games found among your apps. Some do not say that they are games: add them by hand.").foregroundStyle(.secondary).card().padding(.horizontal, Look.ring)
         } else {
             Cards(model: model, group: .mac, card: 104, gap: 14) {
                 ForEach(model.macGames) { game in
@@ -124,6 +124,7 @@ struct LibraryView: View {
             if !model.signedIn, !model.sample { SmallButton(title: "Sign in") { model.signIn() } }
         }
         .card()
+        .padding(.horizontal, Look.ring)
     }
 
     private func covers(_ game: Game) -> [URL] {
@@ -144,7 +145,7 @@ struct GameView: View {
                     HeroPicture(model: model, id: game.id)
                     HStack(spacing: 24) {
                         VStack(alignment: .leading, spacing: 4) {
-                            Text(game.name).font(.system(size: 32, weight: .bold)).lineLimit(2).minimumScaleFactor(0.7)
+                            Text(game.name).font(.pageTitle).lineLimit(2).minimumScaleFactor(0.7)
                             HStack(spacing: 12) {
                                 RatingNote(summary: model.reviews[game.id]?.summary)
                                 Text(Format.played(game.lastPlayed)).foregroundStyle(.secondary)
@@ -155,7 +156,6 @@ struct GameView: View {
                         DotNumber(text: Format.hours(game.minutes), label: "Time played")
                         MainButton(title: model.actionTitle, keys: "⌘↩", used: model.used) { model.mainAction() }
                     }
-                    .padding(.horizontal, 4)
                     HStack(alignment: .top, spacing: Look.gap) {
                         // two columns of their own, so that a short card on the left leaves no hole beside a long one
                         VStack(spacing: Look.gap) {
@@ -166,13 +166,12 @@ struct GameView: View {
                             }
                             ReviewsCard(model: model, gameId: game.id).id(game.id)
                         }
-                        .frame(maxWidth: 640)
-                        if let page = model.pages[game.id] { DetailsCard(model: model, page: page, gameId: game.id).id(game.id).frame(width: 250) }
+                        .frame(maxWidth: Look.main)
+                        if let page = model.pages[game.id] { DetailsCard(model: model, page: page, gameId: game.id).id(game.id).frame(width: Look.side) }
                     }
-                    SimilarCard(model: model, gameId: game.id).id(game.id).frame(maxWidth: 640 + Look.gap + 250)
+                    SimilarCard(model: model, gameId: game.id).id(game.id).frame(maxWidth: Look.main + Look.gap + Look.side)
                 }
-                .padding(.horizontal, 24)
-                .padding(.bottom, 24)
+                .page()
             }
             .navigationTitle(game.name)
         }
@@ -180,9 +179,9 @@ struct GameView: View {
 
     @ViewBuilder private var achievements: some View {
         if let set = model.set, set.total > 0 {
-            VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: Look.gap) {
                 HStack(spacing: 10) {
-                    Text("Achievements").font(.system(size: 16, weight: .bold))
+                    Text("Achievements").font(.cardTitle)
                     Text("\(set.doneCount) of \(set.total)").foregroundStyle(.secondary)
                     Spacer()
                     SmallButton(title: "See all", keys: "A") { model.openAchievements() }
@@ -213,14 +212,14 @@ struct GameView: View {
                 HStack(spacing: 16) {
                     Text("Steam keeps your achievements private. Set Game details to Public, then press ⌘R.").foregroundStyle(.secondary)
                     Spacer(minLength: 0)
-                    Link("Privacy settings", destination: URL(string: "https://steamcommunity.com/my/edit/settings")!)
+                    LinkButton(title: "Privacy settings", url: URL(string: "https://steamcommunity.com/my/edit/settings")!)
                 }
                 .card()
             } else if model.set == nil, let id = model.gameId, model.unanswered.contains(id) {
                 Text("The achievements did not load. Press ⌘R to try again.").foregroundStyle(.secondary).card()
             } else if model.set == nil {
-                VStack(alignment: .leading, spacing: 12) {
-                    Text("Achievements").font(.system(size: 16, weight: .bold))
+                VStack(alignment: .leading, spacing: Look.gap) {
+                    Text("Achievements").font(.cardTitle)
                     StripLoader()
                 }
                 .card()
@@ -257,14 +256,14 @@ struct AchievementsView: View {
                     HStack(spacing: 32) {
                         DotNumber(text: "\(set.doneCount)/\(set.total)", dot: 10, label: "Unlocked")
                         VStack(alignment: .leading, spacing: 12) {
-                            Text(game.name).font(.system(size: 24, weight: .bold)).lineLimit(1)
+                            Text(game.name).font(.heading).lineLimit(1)
                             AchievementStrip(set: set)
                         }
                     }
-                    .card(padding: 24)
+                    .card()
 
-                    VStack(alignment: .leading, spacing: 10) {
-                        HStack(spacing: 6) {
+                    VStack(alignment: .leading, spacing: Look.gap) {
+                        HStack(spacing: 8) {
                             ForEach(AchievementFilter.allCases, id: \.self) { item in
                                 SmallButton(title: item.rawValue, on: model.filter == item) { model.filter = item }
                             }
@@ -277,12 +276,11 @@ struct AchievementsView: View {
                             }
                         }
                     }
-                    .card(padding: 16)
+                    .card()
                     .springy(model.filter)
                     .springy(model.achievementId)
                 }
-                .padding(.horizontal, 24)
-                .padding(.bottom, 24)
+                .page()
             }
             .onChange(of: model.achievementId) { _, id in if let id { scroll.scrollTo(id) } } }
             .navigationTitle("Achievements")
@@ -302,12 +300,12 @@ struct AchievementsView: View {
             Spacer(minLength: 8)
             VStack(alignment: .trailing, spacing: 2) {
                 Text(Format.share(item.share)).fontWeight(.semibold).monospacedDigit()
-                Text(item.done ? item.unlocked.map(Format.day) ?? "Unlocked" : "Locked").font(.system(size: 12)).foregroundStyle(.secondary)
+                Text(item.done ? item.unlocked.map(Format.day) ?? "Unlocked" : "Locked").font(.small).foregroundStyle(.secondary)
             }
         }
         .padding(.horizontal, 10)
         .frame(height: 64)
-        .background(item.id == model.achievementId ? AnyShapeStyle(.quaternary) : AnyShapeStyle(.clear), in: .rect(cornerRadius: 10))
+        .background(item.id == model.achievementId ? AnyShapeStyle(.quaternary) : AnyShapeStyle(.clear), in: .rect(cornerRadius: Look.small))
     }
 }
 
@@ -318,13 +316,12 @@ struct CloseUpView: View {
 
     var body: some View {
         ZStack {
-            Color.black.opacity(0.35).ignoresSafeArea().onTapGesture { model.closeAchievement() }.accessibilityHidden(true)
             VStack(spacing: 18) {
                 Thumb(url: item.done ? item.icon : item.iconLocked ?? item.icon, seed: item.id.utf8.reduce(0) { $0 + Int($1) }, side: 128)
                 VStack(spacing: 6) {
-                    Text(item.name).font(.system(size: 24, weight: .bold)).multilineTextAlignment(.center)
+                    Text(item.name).font(.heading).multilineTextAlignment(.center)
                     Text(item.detail.isEmpty ? "A hidden achievement. Steam does not say how to get it." : item.detail)
-                        .font(.system(size: 15))
+                        .font(.reading)
                         .foregroundStyle(.secondary)
                         .multilineTextAlignment(.center)
                         .fixedSize(horizontal: false, vertical: true)
@@ -342,11 +339,9 @@ struct CloseUpView: View {
                     SmallButton(title: "Close", keys: "Esc") { model.closeAchievement() }
                 }
             }
-            .padding(28)
+            .padding(Look.edge)
             .frame(width: 500)
-            .background(.regularMaterial, in: .rect(cornerRadius: 16))
-            .overlay { RoundedRectangle(cornerRadius: 16).strokeBorder(.separator) }
-            .shadow(color: .black.opacity(0.3), radius: 30, y: 16)
+            .floating()
         }
         .accessibilityAddTraits(.isModal)
     }

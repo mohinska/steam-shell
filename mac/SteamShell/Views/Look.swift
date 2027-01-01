@@ -7,7 +7,32 @@ enum Look {
     static let last = Color(nsColor: .systemRed)
     static let corner: CGFloat = 12
     static let small: CGFloat = 8
+    /// between cards, and between the parts of one card
     static let gap: CGFloat = 14
+    /// from the edge of the window to everything on a page
+    static let edge: CGFloat = 24
+    /// a grid of cards starts a little further out: every picture has room for its ring
+    static let ring: CGFloat = 4
+    /// the two columns of the page of a game
+    static let main: CGFloat = 640, side: CGFloat = 250
+    /// of buttons and menus that stand in a column
+    static let wide: CGFloat = 160
+}
+
+/// All sizes of titles. The others are 13 (the system's own) for text and 12 for what is said in passing.
+extension Font {
+    /// the name of a game or a studio on its page
+    static let pageTitle = Font.system(size: 32, weight: .bold)
+    /// the name of what a window or a screen is about
+    static let heading = Font.system(size: 24, weight: .bold)
+    /// of a group of cards
+    static let groupTitle = Font.system(size: 18, weight: .bold)
+    /// inside a card
+    static let cardTitle = Font.system(size: 16, weight: .bold)
+    /// descriptions
+    static let reading = Font.system(size: 15)
+    static let button = Font.system(size: 13, weight: .semibold)
+    static let small = Font.system(size: 12)
 }
 
 extension Animation {
@@ -21,6 +46,41 @@ extension View {
         self.padding(padding)
             .frame(maxWidth: .infinity, alignment: .topLeading)
             .background(Look.card, in: .rect(cornerRadius: Look.corner))
+    }
+}
+
+extension View {
+    /// The edges of a page that scrolls.
+    func page() -> some View { padding(.horizontal, Look.edge).padding(.bottom, Look.edge) }
+
+    /// Everything that floats above the page: the search, an achievement up close, the news of an update.
+    func floating() -> some View {
+        background(.regularMaterial, in: .rect(cornerRadius: Look.corner))
+            .overlay { RoundedRectangle(cornerRadius: Look.corner).strokeBorder(.separator) }
+            .shadow(color: .black.opacity(0.3), radius: 30, y: 16)
+    }
+
+    /// The plate of every small button, link and menu.
+    func plate(on: Bool = false, width: CGFloat? = nil) -> some View {
+        font(.button)
+            .foregroundStyle(on ? AnyShapeStyle(.white) : AnyShapeStyle(.primary))
+            .padding(.horizontal, 12)
+            .frame(width: width, height: 30)
+            .background(on ? AnyShapeStyle(Color.accentColor) : AnyShapeStyle(.quaternary), in: .rect(cornerRadius: Look.small))
+    }
+}
+
+/// Dims the page under something that floats. It lies apart from it, so it covers the whole window at once and only fades.
+struct Dim: View {
+    var strength = 0.3
+    let close: () -> Void
+    @Environment(\.accessibilityReduceMotion) private var calm
+
+    var body: some View {
+        Color.black.opacity(strength).ignoresSafeArea()
+            .onTapGesture(perform: close)
+            .accessibilityHidden(true)
+            .transition(.opacity.animation(calm ? nil : .easeOut(duration: 0.15)))
     }
 }
 
@@ -134,7 +194,7 @@ struct MainButton: View {
                 .foregroundStyle(.white)
                 .padding(.horizontal, 18)
                 .frame(height: 42)
-                .background(Color.accentColor, in: .rect(cornerRadius: 10))
+                .background(Color.accentColor, in: .rect(cornerRadius: Look.small))
         }
         .buttonStyle(PressStyle())
         .overlay(alignment: .topTrailing) { KeyBadge(text: keys) }
@@ -156,12 +216,9 @@ struct SmallButton: View {
         Button(action: action) {
             HStack(spacing: 8) {
                 if let icon { Image(systemName: icon).contentTransition(.symbolEffect(.replace)).symbolEffect(.bounce, value: icon) }
-                Text(title).font(.system(size: 13, weight: .semibold))
+                Text(title).lineLimit(1)
             }
-            .foregroundStyle(on ? AnyShapeStyle(.white) : AnyShapeStyle(.primary))
-            .padding(.horizontal, 12)
-            .frame(width: width, height: 30)
-            .background(on ? AnyShapeStyle(Color.accentColor) : AnyShapeStyle(.quaternary), in: .rect(cornerRadius: Look.small))
+            .plate(on: on, width: width)
         }
         .buttonStyle(PressStyle())
         .overlay(alignment: .topTrailing) { KeyBadge(text: keys) }
@@ -169,6 +226,67 @@ struct SmallButton: View {
         .springy(title)
         .accessibilityAddTraits(on ? .isSelected : [])
     }
+}
+
+/// A link that opens in the browser; looks like a `SmallButton`.
+struct LinkButton: View {
+    let title: String
+    let url: URL
+    var width: CGFloat?
+
+    var body: some View {
+        Link(destination: url) {
+            HStack(spacing: 6) {
+                Text(title).lineLimit(1)
+                Image(systemName: "arrow.up.right").font(.system(size: 10, weight: .semibold)).foregroundStyle(.secondary)
+            }
+            .plate(width: width)
+        }
+        .buttonStyle(PressStyle())
+        .help(url.host() ?? "")
+    }
+}
+
+/// The same as a line of a list, for cards that have many links.
+struct LinkLine: View {
+    let title: String
+    let url: URL
+
+    var body: some View {
+        Link(destination: url) {
+            HStack(spacing: 6) {
+                Text(title).lineLimit(1)
+                Spacer(minLength: 4)
+                Image(systemName: "arrow.up.right").font(.system(size: 10, weight: .semibold)).foregroundStyle(.secondary)
+            }
+            .foregroundStyle(.primary)
+            .frame(height: 28)
+        }
+        .buttonStyle(PressStyle())
+        .help(url.host() ?? "")
+    }
+}
+
+/// One fact about a game: its name small, the value below.
+struct Fact<Value: View>: View {
+    let name: String
+    @ViewBuilder let value: () -> Value
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(name).font(.small).foregroundStyle(.secondary)
+            value()
+        }
+    }
+}
+
+extension Fact where Value == FactText {
+    init(name: String, text: String) { self.init(name: name) { FactText(text: text) } }
+}
+
+struct FactText: View {
+    let text: String
+    var body: some View { Text(text).fontWeight(.semibold).fixedSize(horizontal: false, vertical: true).textSelection(.enabled) }
 }
 
 /// The title of a card that folds with a click. The card remembers it for all games.
@@ -182,7 +300,7 @@ struct FoldTitle: View {
             HStack(spacing: 8) {
                 Image(systemName: "chevron.down").font(.system(size: 12, weight: .bold)).foregroundStyle(.secondary)
                     .rotationEffect(.degrees(folded ? -90 : 0))
-                Text(title).font(.system(size: 16, weight: .bold))
+                Text(title).font(.cardTitle)
                 if let count { Text(count).foregroundStyle(.secondary).monospacedDigit() }
                 Spacer(minLength: 0)
             }
@@ -205,7 +323,7 @@ struct BackButton: View {
                 Image(systemName: "chevron.left")
                 Text(title).lineLimit(1)
             }
-            .font(.system(size: 13, weight: .semibold))
+            .font(.button)
             .foregroundStyle(.secondary)
             .frame(height: 22)
         }
@@ -229,13 +347,11 @@ struct ChoiceButton<Value: Hashable>: View {
             .labelsHidden()
         } label: {
             HStack(spacing: 6) {
-                Text(options.first { $0.value == chosen }?.label ?? "").font(.system(size: 13, weight: .semibold)).lineLimit(1)
+                Text(options.first { $0.value == chosen }?.label ?? "").lineLimit(1)
                 Spacer(minLength: 0)
                 Image(systemName: "chevron.up.chevron.down").font(.system(size: 10, weight: .semibold))
             }
-            .padding(.horizontal, 12)
-            .frame(width: width, height: 30)
-            .background(.quaternary, in: .rect(cornerRadius: Look.small))
+            .plate(width: width)
         }
         .menuStyle(.button)
         .menuIndicator(.hidden)

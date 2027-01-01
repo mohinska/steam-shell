@@ -3,8 +3,6 @@ import SwiftUI
 /// The ticket of the player, and the settings below it.
 struct AccountView: View {
     @Bindable var model: AppModel
-    /// of every button and menu here
-    private static let wide: CGFloat = 160
 
     var body: some View {
         ScrollView {
@@ -12,7 +10,7 @@ struct AccountView: View {
                 TicketView(model: model)
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 380), spacing: Look.gap, alignment: .top)], spacing: 24) {
                     group("This Mac") {
-                        line("Theme") { ThemeSwitch(chosen: $model.theme, width: Self.wide) }
+                        line("Theme") { ThemeSwitch(chosen: $model.theme, width: Look.wide) }
                         line("Hide Steam when a game starts") { toggle("Hide Steam when a game starts", $model.quietSteam) }
                         line("Start games without Steam") {
                             toggle("Start games without Steam", $model.directPlay)
@@ -20,38 +18,37 @@ struct AccountView: View {
                         }
                         line("Open at login") { toggle("Open at login", $model.atLogin) }
                         line("Global shortcut", last: true) {
-                            ChoiceButton(title: "Global shortcut", options: HotKey.Choice.allCases.map { ($0, $0.rawValue) }, chosen: $model.hotKey, width: Self.wide)
+                            ChoiceButton(title: "Global shortcut", options: HotKey.Choice.allCases.map { ($0, $0.rawValue) }, chosen: $model.hotKey, width: Look.wide)
                         }
                     }
                     group("Steam") {
                         line("Store region") {
-                            ChoiceButton(title: "Store region", options: StoreRegion.all.map { ($0.id, $0.label) }, chosen: $model.region, width: Self.wide)
+                            ChoiceButton(title: "Store region", options: StoreRegion.all.map { ($0.id, $0.label) }, chosen: $model.region, width: Look.wide)
                         }
                         if !model.sample {
                             line("Sign-in for the wishlist") {
-                                SmallButton(title: model.signedIn ? "Sign out" : "Sign in", width: Self.wide) { model.signedIn ? model.signOut() : model.signIn() }
+                                SmallButton(title: model.signedIn ? "Sign out" : "Sign in", width: Look.wide) { model.signedIn ? model.signOut() : model.signIn() }
                             }
                         }
                         line("Web API key") {
-                            SmallButton(title: model.sample ? "Connect" : "Replace", width: Self.wide) { model.changeKey() }
+                            SmallButton(title: model.sample ? "Connect" : "Replace", width: Look.wide) { model.changeKey() }
                         }
                         line("Password and Steam Guard", last: true) {
-                            SmallButton(title: "Open Steam", width: Self.wide) { model.openSteamAccount() }
+                            SmallButton(title: "Open Steam", width: Look.wide) { model.openSteamAccount() }
                         }
                     }
                 }
                 VStack(spacing: 10) {
                     if !model.sample { SmallButton(title: "Check for updates") { Updates.shared.checkNow() } }
                     Text(Updates.shared.note.isEmpty ? Self.version : Self.version + ". " + Updates.shared.note)
-                        .font(.system(size: 12))
+                        .font(.small)
                         .foregroundStyle(.secondary)
                         .multilineTextAlignment(.center)
                 }
             }
             .frame(maxWidth: 1000)
-            .padding(.horizontal, 24)
-            .padding(.top, 14)
-            .padding(.bottom, 24)
+            .padding(.top, Look.gap)
+            .page()
             .frame(maxWidth: .infinity)
         }
         .navigationTitle("Account")
@@ -63,8 +60,8 @@ struct AccountView: View {
     }()
 
     private func group(_ title: String, @ViewBuilder lines: () -> some View) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text(title).font(.system(size: 16, weight: .bold)).padding(.horizontal, 6)
+        VStack(alignment: .leading, spacing: 8) {
+            Text(title).font(.groupTitle)
             VStack(spacing: 0) { lines() }.card(padding: 0)
         }
     }
@@ -97,7 +94,7 @@ struct ConnectView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
             ScenePlayer(scene: model.busy ? .run : .dive).frame(height: 144)
-            Text("Connect your library").font(.system(size: 28, weight: .bold))
+            Text("Connect your library").font(.heading)
             Text("Steam gives your games and achievements to apps that have your own free key. It stays on this Mac and goes only to Steam.")
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -106,7 +103,7 @@ struct ConnectView: View {
                 HStack {
                     Text("Web API key").fontWeight(.semibold)
                     Spacer()
-                    Link("Get a key", destination: URL(string: "https://steamcommunity.com/dev/apikey")!)
+                    LinkButton(title: "Get a key", url: URL(string: "https://steamcommunity.com/dev/apikey")!)
                 }
                 SecureField("32 characters", text: $key)
             }
@@ -114,7 +111,7 @@ struct ConnectView: View {
                 Text("Steam account").fontWeight(.semibold)
                 TextField("Link to your profile", text: $account)
                 if let found, account == found.id {
-                    Text("Found on this Mac: \(found.name)").font(.system(size: 12)).foregroundStyle(.secondary)
+                    Text("Found on this Mac: \(found.name)").font(.small).foregroundStyle(.secondary)
                 }
             }
             if let problem = model.problem { Text(problem).foregroundStyle(Look.last) }

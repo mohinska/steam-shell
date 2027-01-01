@@ -8,22 +8,23 @@ struct SimilarCard: View {
     var body: some View {
         let games = model.similar[gameId]
         if games?.isEmpty != true {
-            VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: Look.gap) {
                 HStack(spacing: 10) {
-                    Text("Similar games").font(.system(size: 16, weight: .bold))
+                    Text("Similar games").font(.cardTitle)
                     if games == nil { DotSpinner() }
                     Spacer()
                 }
                 .frame(minHeight: 30)
-                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10, alignment: .top), count: 4), spacing: 14) {
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: Look.gap, alignment: .top), count: 4), spacing: Look.gap) {
                     ForEach(games ?? []) { hit in
                         Card(title: hit.name, urls: model.headers(of: hit), seed: hit.id, shape: 460.0 / 215, chosen: false) {
-                            model.open(from: hit)
+                            model.open(from: hit, among: games ?? [])
                         } note: {
                             StoreNote(model: model, hit: hit)
                         }
                     }
                 }
+                .padding(.horizontal, -Look.ring)
             }
             .card()
             .task(id: gameId) { await model.findSimilar(to: gameId) }
